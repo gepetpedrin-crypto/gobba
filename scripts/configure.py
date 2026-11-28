@@ -56,3 +56,14 @@ index.write_text(html)
 landing = client / "src/components/hotel-view"
 original_view = subprocess.check_output(["git", "-C", str(client), "show", "81702e1a58e0619fbb28332130ff79c9ba73304f:src/components/hotel-view/HotelView.tsx"], text=True)
 (landing / "HotelView.tsx").write_text(original_view)
+
+# Enable the independent city composition only after all required artwork is present.
+import shutil
+city_art = pathlib.Path("cms/assets/client-city")
+required = ("skyline.png", "clouds.png", "left.png", "right.png")
+if all((city_art / filename).is_file() for filename in required):
+    shutil.copyfile("client/CityLanding.tsx", landing / "HotelView.tsx")
+    shutil.copyfile("client/CityLanding.scss", landing / "CityLanding.scss")
+    print("Gobba city landing enabled.")
+else:
+    print("Gobba city artwork pending; original landing retained.")
