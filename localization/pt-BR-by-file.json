@@ -6,7 +6,9 @@
     "notifications.text.activitypoints.3": "Você recebeu %change% pontos de presente. Agora você tem %count%.",
     "extendedprofile.created": "<b>Criado em:</b> %created%",
     "extendedprofile.friends.count": "<b>Amigos:</b> %count%",
-    "extendedprofile.last.login": "<b>Último acesso:</b> %lastlogin%"
+    "extendedprofile.last.login": "<b>Último acesso:</b> %lastlogin%",
+    "widget.furni.present.message_opened": "Você abre o presente e encontra %product%!",
+    "group.create.confirm.info": "Seu grupo está pronto! Após comprá-lo, você poderá convidar jogadores e conceder permissões aos membros.<br/><br/><br/><br/>"
   },
   "UITexts.json": {
     "notifications.text.activitypoints.0": "Você recebeu %AMOUNT% duckets!",
@@ -16,6 +18,8 @@
     "notifications.text.activitypoints.5": "Você recebeu %AMOUNT% diamantes!",
     "extendedprofile.created": "Criado em:",
     "extendedprofile.friends.count": "Amigos:",
-    "extendedprofile.last.login": "Último acesso:"
+    "extendedprofile.last.login": "Último acesso:",
+    "widget.furni.present.message_opened": "Você abre o presente e encontra",
+    "group.create.confirm.info": "Seu grupo está pronto! Após comprá-lo, você poderá convidar jogadores e conceder permissões aos membros."
   }
 }
