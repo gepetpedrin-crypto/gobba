@@ -33,13 +33,13 @@
         height: 34px;
         display: grid;
         place-items: center;
-        border: 1px solid rgba(255,255,255,.55);
+        border: 0;
         border-radius: 7px;
-        background: rgba(12,45,71,.55);
+        background: transparent;
         color: #fff;
         text-decoration: none;
-        transition: background .15s;
-        &:hover { background: rgba(12,45,71,.9); color: #fff; }
+        transition: transform .15s, filter .15s;
+        &:hover { transform: translateX(-2px); filter: brightness(1.15); }
         &:focus-visible { outline: 2px solid #ffda67; outline-offset: 3px; }
     }
     .panorama-news { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); width: min(290px, 85%); background: rgba(244,250,255,.96); border: 1px solid #5788af; border-bottom: 3px solid #5788af; border-radius: 8px; padding: 12px 16px; font: 14px/1.5 system-ui,sans-serif; }
