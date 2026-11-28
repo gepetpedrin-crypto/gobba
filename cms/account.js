@@ -41,3 +41,24 @@ passwordForm.onsubmit=async e=>{
     finally{button.disabled=false;$('settings-close').disabled=false;}
 };
 settings.addEventListener('cancel',e=>{if($('password-save').disabled)e.preventDefault();});
+
+const socialTitles={profile:'Meu perfil',friends:'Meus amigos',rooms:'Meus quartos',badges:'Meus emblemas'};
+const socialEmpty={profile:'Perfil indisponível.',friends:'Você ainda não tem amigos.',rooms:'Você ainda não criou quartos.',badges:'Você ainda não conquistou emblemas.'};
+const socialDialog=$('social-dialog');let socialRequest=0;
+$('social-close').onclick=()=>socialDialog.close();
+socialDialog.addEventListener('close',()=>{socialRequest++;$('social-list').replaceChildren();});
+function socialItem(title,detail){const li=document.createElement('li'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=title;small.textContent=detail||'';li.append(strong,small);$('social-list').append(li);}
+async function openSocial(section){
+ const request=++socialRequest;$('social-title').textContent=socialTitles[section];$('social-list').replaceChildren();$('social-status').textContent='Carregando…';socialDialog.showModal();
+ try{const result=await api('community/'+section);if(request!==socialRequest)return;
+ if(!result.available){$('social-status').textContent='Esta área ainda não está disponível nesta versão do hotel.';return;}
+ $('social-status').textContent=result.items.length?'':socialEmpty[section];
+ for(const item of result.items){switch(section){
+ case 'profile':socialItem(item.username,item.motto||'Sem missão');if(Number(item.account_created)>0)socialItem('Membro desde',new Date(Number(item.account_created)*1000).toLocaleDateString('pt-BR'));break;
+ case 'friends':socialItem(item.username,Number(item.online)===1?'Online':'Offline');break;
+ case 'rooms':socialItem(item.name,item.description||'Sem descrição');break;
+ case 'badges':socialItem(item.badge_code,'Emblema conquistado');break;
+ }}
+ }catch(e){if(request!==socialRequest)return;$('social-status').textContent='Não foi possível carregar. Tente novamente.';if(e.status===401)location.replace('account.html?sessionEnded=1');}
+}
+document.querySelectorAll('[data-social]').forEach(button=>button.onclick=()=>openSocial(button.dataset.social));
