@@ -57,7 +57,10 @@ def rewrite(value):
     if isinstance(value, list):
         return [rewrite(v) for v in value]
     return value
-path.write_text(json.dumps(rewrite(config), indent=2) + "\n")
+config = rewrite(config)
+subprocess.run(["python3", "scripts/apply-localization.py"], check=True)
+config["external.texts.url"] = [http + "/cms/localization/ExternalTexts.json", http + "/cms/localization/UITexts.json"]
+path.write_text(json.dumps(config, indent=2) + "\n")
 (root / "gobba-nginx.conf").write_text(pathlib.Path("config/nginx.conf").read_text())
 
 # Keep the browser title and installed-app labels branded without changing upstream logic.
