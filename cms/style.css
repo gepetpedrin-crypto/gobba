@@ -41,7 +41,7 @@ nav a span{font-size:17px}
 @media(max-width:720px){.header-inner{flex-direction:column;gap:5px}.brand{flex:auto;min-height:0;width:160px}.brand img{width:160px;height:82px}nav{width:100%;justify-content:center}nav a{font-size:13px;padding:8px}.hero{margin:12px 12px 0}.hero-inner{min-height:0;padding:180px 14px 14px;flex-direction:column;align-items:stretch;gap:12px}.hero-art{height:300px;object-position:34% top}.hero-message{max-width:none;align-self:stretch}.hero-message h1{font-size:26px}.login-panel{width:100%;flex:auto}.content{grid-template-columns:1fr;padding-inline:12px}.news-grid{grid-template-columns:1fr}.section-head{height:auto;margin-bottom:10px}.footer-inner{font-size:13px}}
 
 /* Native pixel-art navigation sprite: five 24px tiles. */
-nav a .nav-icon{display:block;flex:0 0 24px;width:24px;height:24px;background-image:url("assets/nav-icons.svg?v=4");background-repeat:no-repeat;background-size:120px 24px;image-rendering:pixelated}
+nav a .nav-icon{display:block;flex:0 0 24px;width:24px;height:24px;background-image:url("assets/nav-icons.svg?v=5");background-repeat:no-repeat;background-size:120px 24px;image-rendering:auto}
 .nav-icon.home{background-position:0 0}.nav-icon.community-icon{background-position:-24px 0}.nav-icon.news-icon{background-position:-48px 0}.nav-icon.staff{background-position:-72px 0}.nav-icon.help-icon{background-position:-96px 0}
 @media(max-width:720px){nav a .nav-icon{width:20px;height:20px;flex-basis:20px;background-size:100px 20px}.nav-icon.community-icon{background-position:-20px 0}.nav-icon.news-icon{background-position:-40px 0}.nav-icon.staff{background-position:-60px 0}.nav-icon.help-icon{background-position:-80px 0}}
 
@@ -49,3 +49,5 @@ nav a .nav-icon{display:block;flex:0 0 24px;width:24px;height:24px;background-im
 @media(min-width:721px){nav a .nav-icon{width:28px;height:28px;flex-basis:28px;background-size:140px 28px}.nav-icon.community-icon{background-position:-28px 0}.nav-icon.news-icon{background-position:-56px 0}.nav-icon.staff{background-position:-84px 0}.nav-icon.help-icon{background-position:-112px 0}}
 
 nav a .nav-icon.community-icon,nav a .nav-icon.staff{image-rendering:auto}
+
+.login-panel h2{display:flex;align-items:center;justify-content:center;gap:8px}.login-panel h2 .access-icon{width:24px;height:24px;flex:0 0 24px}
