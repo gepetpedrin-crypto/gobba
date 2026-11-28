@@ -78,6 +78,7 @@ new_entry = pathlib.Path("client/AuthenticatedEntry.tsx").read_text()
 if entry.read_text() not in (upstream_entry, new_entry):
     raise SystemExit("Local Nitro entry changes detected; refusing overwrite.")
 entry.write_text(new_entry)
+subprocess.run(["python3", "scripts/patch-client-errors.py"], check=True)
 
 # Restore upstream landing view while preserving the Gobba browser title.
 landing = client / "src/components/hotel-view"
