@@ -60,6 +60,8 @@ def rewrite(value):
 config = rewrite(config)
 subprocess.run(["python3", "scripts/apply-localization.py"], check=True)
 config["external.texts.url"] = [http + "/cms/localization/ExternalTexts.json", http + "/cms/localization/UITexts.json"]
+config["furnidata.url"] = http + "/cms/localization/FurnitureData.json"
+config["productdata.url"] = http + "/cms/localization/ProductData.json"
 path.write_text(json.dumps(config, indent=2) + "\n")
 (root / "gobba-nginx.conf").write_text(pathlib.Path("config/nginx.conf").read_text())
 
