@@ -29,7 +29,7 @@ export const HotelView: FC<{}> = () =>
                 <p>Explore o hotel e crie seu próprio espaço.</p>
                 <a href="/cms/" target="_blank" rel="noopener noreferrer">Ver novidades</a>
             </section>
-            <div className="avatar-image"><LayoutAvatarImageView figure={userFigure} direction={2} /></div>
+            <LayoutAvatarImageView classNames={ [ "city-player" ] } figure={userFigure} direction={2} />
         </div>
     );
 };
