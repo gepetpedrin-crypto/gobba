@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { communitySection } from './community.mjs';
 import { pool } from './db.mjs';
 import { validName, validPassword, hashPassword, verifyPassword, token, digest } from './auth.mjs';
 const origin = process.env.PORTAL_ORIGIN;
@@ -70,6 +71,11 @@ const server=http.createServer(async(req,res)=>{
             const [currencies]=await pool.execute('SELECT type,amount FROM users_currency WHERE user_id=? AND type IN (?,?)',[user.id,0,validPrimary?primary:0]);
             const amounts=new Map(currencies.map(row=>[Number(row.type),Number(row.amount)]));
             return send(res,200,{user:{...user,pixels:amounts.get(0) ?? 0,points:validPrimary?(amounts.get(primary) ?? 0):null}});
+        }
+        if(req.method==='GET' && /^\/portal-api\/community\/(profile|friends|rooms|badges)$/.test(path)){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            return send(res,200,await communitySection(pool,path.split('/').pop(),user.id));
         }
         if(req.method==='GET' && path==='/portal-api/online'){
             const user=await session(req);
