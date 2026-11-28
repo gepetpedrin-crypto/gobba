@@ -8,8 +8,8 @@
 .player-greeting h1{font-size:32px;line-height:1.15;margin:8px 0;overflow-wrap:anywhere}
 .player-greeting p{margin:8px 0 18px;color:#e0edff}
 .player-greeting .game-button{min-height:48px;cursor:pointer}
-.player-layout{display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:16px;margin-top:16px;align-items:start}
-.player-sidebar{display:grid;gap:12px}
+.player-layout{display:block;margin-top:18px}
+
 .player-news .news-body a{color:#125a9a;font-weight:750;font-size:13px}
 .wallet{padding:4px 12px;background:#fff}
 .wallet>div{display:flex;align-items:center;gap:12px;padding:12px 3px;border-bottom:1px solid #d9e5ef}
@@ -19,11 +19,11 @@
 .wallet strong{font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .coin{display:block;flex:0 0 40px;width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
 .account-status{color:#246c38;font-weight:750}
-.player-sidebar .community-body{padding:12px}
-.player-sidebar .community-body p{padding:0;margin:0 0 9px}
+
+
 .player-notice{margin:0 0 14px;padding:12px 15px;border:1px solid #ba9134;border-radius:6px;background:#fff4d5;color:#60420b;font-weight:650}
-@media(max-width:900px){.logout-button{margin-left:0}.player-layout{grid-template-columns:minmax(0,1fr) 220px}}
-@media(max-width:720px){.player-main{padding-top:14px}.player-hero{min-height:245px;padding:14px;background-position:60% center}.player-greeting{padding:14px}.player-greeting h1{font-size:26px}.player-layout{grid-template-columns:1fr}.player-sidebar{grid-row:1}.logout-button{align-self:flex-end}.player-news{grid-template-columns:1fr}}
+@media(max-width:900px){.logout-button{margin-left:0}}
+@media(max-width:720px){.player-main{padding-top:14px}.player-hero{min-height:245px;padding:14px;background-position:60% center}.player-greeting{padding:14px}.player-greeting h1{font-size:26px}.logout-button{align-self:flex-end}.player-news{grid-template-columns:1fr}}
 
 .online-count{color:#e3f5e2;background:#0b2b53;border:1px solid #326a94;padding:7px 10px;border-radius:5px;white-space:nowrap;font-size:12px;font-weight:700}.online-count::before{content:'';display:inline-block;background:#8bd45d;width:8px;height:8px;border-radius:50%;margin-right:6px}.wallet-note{font-size:11px;color:#506b83;margin:4px 0 10px}.header-inner{gap:12px}.logout-button{margin-left:0}
 
@@ -34,3 +34,11 @@
 .social-links{display:grid;gap:2px}.social-links button{text-align:left;font-weight:700}.social-dialog{width:min(540px,calc(100% - 28px))}.social-content{padding:16px}.social-content ul{list-style:none;padding:0;margin:0}.social-content li{padding:12px 0;border-bottom:1px solid #d9e5ef;overflow-wrap:anywhere}.social-content li strong,.social-content li small{display:block}.social-content li small{color:#506b83;margin-top:4px}.social-content p{margin:0 0 8px}
 
 #news-image{width:100%;max-height:240px;object-fit:cover;border-radius:5px;margin-bottom:12px}#news-article{white-space:pre-wrap;overflow-wrap:anywhere}.news-body button{font:inherit;color:#125a9a;font-weight:750;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+
+/* Full-width player dashboard: no sidebar. */
+.player-wallet{display:flex;align-items:center;gap:24px;margin-top:16px;background:#fff;border:1px solid #9bb6ce;border-bottom:3px solid #9bb6ce;border-radius:8px;padding:8px 18px;min-width:0}
+.player-wallet h2{font-size:16px;margin:0;white-space:nowrap}.player-wallet .wallet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1;min-width:0;padding:0;background:transparent}.player-wallet .wallet>div{border-bottom:0;border-left:1px solid #d9e5ef;min-width:0;padding:4px 18px;gap:10px}.player-wallet .wallet>div>div{min-width:0}.player-wallet .wallet strong{font-size:18px}.player-wallet .wallet small{white-space:nowrap}
+.player-actions{margin-top:18px}.shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.account-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.player-shortcut{display:flex;align-items:center;gap:10px;min-width:0;min-height:78px;padding:12px;color:var(--ink);background:linear-gradient(#fff,#f2f8fd);border:1px solid #9bb6ce;border-bottom:3px solid #9bb6ce;border-radius:7px;text-decoration:none;text-align:left;font:inherit;cursor:pointer}.player-shortcut:hover{background:#fff;border-color:#3477b0}.player-shortcut>span:nth-child(2){min-width:0;flex:1}.player-shortcut strong,.player-shortcut small{display:block;overflow-wrap:anywhere}.player-shortcut strong{font-size:14px;line-height:1.3}.player-shortcut small{font-size:12px;color:#506b83;margin-top:4px;line-height:1.3}.shortcut-arrow{font-size:24px;line-height:1;color:#3976a7}.shortcut-icon{width:28px;height:28px;flex:0 0 28px;background:url("assets/nav-icons.svg?v=5") no-repeat;background-size:140px 28px}.shortcut-profile,.shortcut-settings{background-position:-84px 0}.shortcut-friends{background-position:-28px 0}.shortcut-rooms{background-position:0 0}.shortcut-help{background-position:-112px 0}.shortcut-badges{background:none;position:relative}.shortcut-badges::before{content:'';position:absolute;left:8px;top:14px;width:12px;height:13px;background:#a74325;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}.shortcut-badges::after{content:'';position:absolute;left:4px;top:2px;width:20px;height:20px;background:#ffc541;box-shadow:inset 0 0 0 2px #a56712,inset 0 0 0 4px #ffe38a;clip-path:polygon(20% 0,80% 0,80% 10%,90% 10%,90% 20%,100% 20%,100% 80%,90% 80%,90% 90%,80% 90%,80% 100%,20% 100%,20% 90%,10% 90%,10% 80%,0 80%,0 20%,10% 20%,10% 10%,20% 10%)}
+@media(max-width:900px){.shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-wallet{gap:12px;padding-inline:12px}.player-wallet .wallet>div{padding-inline:10px}.player-wallet .coin{width:32px;height:32px;flex-basis:32px}.player-news{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.player-wallet{display:block;padding:10px}.player-wallet h2{margin-bottom:8px}.player-wallet .wallet>div{padding:4px;gap:4px;justify-content:center}.player-wallet .wallet>div:first-child{border-left:0}.player-wallet .wallet small{font-size:11px}.player-wallet .wallet strong{font-size:15px}.player-wallet .coin{width:26px;height:26px;flex-basis:26px}.player-news{grid-template-columns:1fr}.player-shortcut{padding:10px 8px;gap:7px;min-height:82px}.shortcut-arrow{display:none}.player-shortcut small{font-size:11px}.player-actions{margin-top:16px}}
+@media(max-width:360px){.player-wallet .wallet>div{flex-direction:column;text-align:center}.shortcut-grid{grid-template-columns:1fr}}
