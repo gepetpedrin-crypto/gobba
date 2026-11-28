@@ -1,0 +1,15 @@
+{
+  "ExternalTexts.json": {
+    "notifications.text.activitypoints.0": "Você recebeu %change% duckets. Agora você tem %count%.",
+    "notifications.text.activitypoints.1": "Você recebeu %change% conchas. Agora você tem %count%.",
+    "notifications.text.activitypoints.2": "Você recebeu %change% corações. Agora você tem %count%.",
+    "notifications.text.activitypoints.3": "Você recebeu %change% pontos de presente. Agora você tem %count%."
+  },
+  "UITexts.json": {
+    "notifications.text.activitypoints.0": "Você recebeu %AMOUNT% duckets!",
+    "notifications.text.activitypoints.1": "Você recebeu %AMOUNT% conchas!",
+    "notifications.text.activitypoints.2": "Você recebeu %AMOUNT% corações!",
+    "notifications.text.activitypoints.3": "Você recebeu %AMOUNT% pontos de presente!",
+    "notifications.text.activitypoints.5": "Você recebeu %AMOUNT% diamantes!"
+  }
+}
