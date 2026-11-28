@@ -74,7 +74,7 @@ const server=http.createServer(async(req,res)=>{
             const conn=await pool.getConnection();let id;
             try {
                 await conn.beginTransaction();
-                const [result]=await conn.execute("INSERT INTO users(username,password,real_name,account_created,ip_register,ip_current,rank,auth_ticket) VALUES(?,?,?,UNIX_TIMESTAMP(),'','',1,'')",[username,token(),username]);
+                const [result]=await conn.execute("INSERT INTO users(username,password,real_name,account_created,ip_register,ip_current,rank,auth_ticket,credits,pixels,points) VALUES(?,?,?,UNIX_TIMESTAMP(),'','',1,'',0,0,0)",[username,token(),username]);
                 id=result.insertId;
                 await conn.execute('INSERT INTO gobba_accounts(user_id,password_hash) VALUES(?,?)',[id,hash]);
                 await conn.commit();
