@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {playerSearch,listPlayers,playerDetails,hotelStats} from './staff.mjs';
 import {isStaff,validateNews,publishedNews} from './news.mjs';
 import { communitySection } from './community.mjs';
 import { pool } from './db.mjs';
@@ -62,6 +63,13 @@ const server=http.createServer(async(req,res)=>{
         const path=req.url;
         if(req.method==='GET' && path==='/portal-api/health'){await pool.query('SELECT 1 FROM gobba_accounts LIMIT 1');return send(res,200,{ok:true});}
         if(req.method==='GET' && path==='/portal-api/news')return send(res,200,{news:await publishedNews(pool)});
+        if(req.method==='GET' && /^\/portal-api\/staff\/(players|stats)$/.test(path)){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!await isStaff(pool,user.id))return send(res,403,{error:'Acesso restrito à equipe.'});
+            if(path.endsWith('/stats'))return send(res,200,{stats:await hotelStats(pool)});
+            return send(res,200,{players:await listPlayers(pool,'')});
+        }
         if(req.method==='GET' && path==='/portal-api/staff'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
@@ -108,6 +116,20 @@ const server=http.createServer(async(req,res)=>{
             return send(res,403,{error:'Origem não autorizada.'});
         }
         if(path==='/portal-api/logout'){const t=getToken(req);if(t){const user=await session(req);await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(t)]);if(user)await audit(user.id,'logout');}return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});}
+        if(path==='/portal-api/staff/player-search'||path==='/portal-api/staff/player-details'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!await isStaff(pool,user.id))return send(res,403,{error:'Acesso restrito à equipe.'});
+            const data=await body(req);
+            if(path.endsWith('player-search')){
+                const query=playerSearch(data.query);
+                if(query===null)return send(res,400,{error:'Nome inválido.'});
+                return send(res,200,{players:await listPlayers(pool,query)});
+            }
+            if(!Number.isSafeInteger(data.id)||data.id<=0)return send(res,400,{error:'Jogador inválido.'});
+            const details=await playerDetails(pool,data.id);
+            return details?send(res,200,details):send(res,404,{error:'Jogador não encontrado.'});
+        }
         if(path==='/portal-api/staff/news'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
