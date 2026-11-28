@@ -29,14 +29,21 @@ function admit() {
     attempts++;active++;return true;
 }
 async function session(req) {
-    const t=getToken(req); if(!t) return null;
+    const t=getToken(req);
+    const count=(req.headers.cookie || '').split(';').map(v=>v.trim()).filter(v=>v.startsWith(cookieName+'=')).length;
+    if(!t) {
+        console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:count===0?'cookie_missing':count>1?'cookie_duplicate':'cookie_invalid',cookieCount:count}));
+        return null;
+    }
     const [rows]=await pool.execute('SELECT u.id,u.username,u.credits FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [digest(t)]);
+    if(!rows[0]) console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:'session_missing_or_expired',cookieCount:count}));
     return rows[0] || null;
 }
 async function issue(req,res,id) {
     const t=token(), old=getToken(req);
     if(old) await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(old)]);
     await pool.execute('INSERT INTO gobba_sessions(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 12 HOUR))',[digest(t),id]);
+    console.info('PORTAL_SESSION_ISSUED', JSON.stringify({userId:id,previousCookiePresent:!!old}));
     return send(res,200,{ok:true},{'Set-Cookie':cookie(t,43200)});
 }
 const server=http.createServer(async(req,res)=>{
