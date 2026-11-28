@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 let registering=params.get('mode')==='register';
-let notice=params.has('sessionEnded')?'Sua sessão foi encerrada ou expirou. Entre novamente para continuar.':params.has('connectionEnded')?'A conexão com o hotel foi encerrada. Entre no hotel novamente para continuar.':params.has('hotelError')?'Não foi possível entrar no hotel. Se sua conta já estiver conectada em outro navegador, encerre aquela conexão antes de tentar novamente.':'';
+let notice=params.has('passwordChanged')?'Senha alterada com sucesso. Entre novamente com sua nova senha.':params.has('sessionEnded')?'Sua sessão foi encerrada ou expirou. Entre novamente para continuar.':params.has('connectionEnded')?'A conexão com o hotel foi encerrada. Entre no hotel novamente para continuar.':params.has('hotelError')?'Não foi possível entrar no hotel. Se sua conta já estiver conectada em outro navegador, encerre aquela conexão antes de tentar novamente.':'';
 function mode(){ $('heading').textContent=registering?'Criar sua conta':'Entrar na sua conta';$('submit').textContent=registering?'Criar conta':'Entrar';$('switch-mode').textContent=registering?'Já tenho conta':'Criar conta';$('password').autocomplete=registering?'new-password':'current-password';}
 async function api(path,data){const response=await fetch('/portal-api/'+path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),credentials:'same-origin',cache:'no-store'});const result=await response.json();if(!response.ok)throw Object.assign(new Error(result.error||'Não foi possível concluir.'),{status:response.status});return result;}
 function showNotice(text){$('message').textContent=text;$('profile-message').textContent=text;$('profile-message').hidden=!text;}
@@ -27,22 +27,17 @@ profile().catch(e=>{if(e.status!==401)showNotice('Não foi possível consultar s
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){void refreshOnline();if(!$('profile').hidden)api('me').then(({user})=>{avatarAccount=user;showAvatar();}).catch(()=>{});}});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 
-const eventLabels={login_success:'Entrada na conta',logout:'Saída da conta',concurrent_login_blocked:'Tentativa de acesso simultâneo bloqueada',ticket_replay_blocked:'Credencial de entrada reutilizada e bloqueada'};
-async function loadSecurity(){
-    const button=$('security-refresh'), list=$('security-events'), status=$('security-status');
-    button.disabled=true;list.replaceChildren();status.textContent='Carregando histórico…';
-    try{
-        const {events}=await api('security-history');
-        for(const event of events){
-            const item=document.createElement('li'),label=document.createElement('strong'),time=document.createElement('time');
-            label.textContent=Object.hasOwn(eventLabels,event.event_type)?eventLabels[event.event_type]:'Evento de segurança';
-            const date=new Date(Number(event.occurred_at)*1000);
-            if(Number.isFinite(date.getTime())){time.dateTime=date.toISOString();time.textContent=date.toLocaleString('pt-BR');}
-            item.append(label,time);list.append(item);
-        }
-        status.textContent=events.length?'Últimos '+events.length+' eventos da sua conta. Horários locais.':'Nenhum evento registrado.';
-    }catch(e){status.textContent='Não foi possível carregar o histórico. Tente novamente.';if(e.status===401)location.replace('account.html?sessionEnded=1');}
-    finally{button.disabled=false;}
-}
-$('security-toggle').onclick=()=>{const panel=$('security-panel');panel.hidden=false;$('security-toggle').setAttribute('aria-expanded','true');panel.scrollIntoView({block:'start'});void loadSecurity();};
-$('security-refresh').onclick=loadSecurity;
+const settings=$('settings-dialog'),passwordForm=$('change-password-form');
+$('settings-toggle').onclick=()=>{passwordForm.reset();$('settings-status').textContent='';settings.showModal();};
+$('settings-close').onclick=()=>settings.close();
+settings.addEventListener('close',()=>{passwordForm.reset();$('settings-status').textContent='';});
+passwordForm.onsubmit=async e=>{
+    e.preventDefault();const button=$('password-save'),status=$('settings-status');
+    const currentPassword=$('current-password').value,newPassword=$('new-password').value;
+    if(newPassword!==$('confirm-password').value){status.textContent='As novas senhas não coincidem.';return;}
+    button.disabled=true;$('settings-close').disabled=true;status.textContent='Alterando senha…';
+    try{await api('change-password',{currentPassword,newPassword});passwordForm.reset();location.replace('account.html?passwordChanged=1');}
+    catch(e){status.textContent=e.message;if(e.status===401)location.replace('account.html?sessionEnded=1');}
+    finally{button.disabled=false;$('settings-close').disabled=false;}
+};
+settings.addEventListener('cancel',e=>{if($('password-save').disabled)e.preventDefault();});
