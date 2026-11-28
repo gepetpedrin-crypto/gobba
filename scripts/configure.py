@@ -42,3 +42,12 @@ def rewrite(value):
     return value
 path.write_text(json.dumps(rewrite(config), indent=2) + "\n")
 (root / "gobba-nginx.conf").write_text(pathlib.Path("config/nginx.conf").read_text())
+
+# Keep the browser title and installed-app labels branded without changing upstream logic.
+client = root / "nitro/nitro-react"
+index = client / "index.html"
+html = index.read_text()
+html = html.replace("<title>Nitro</title>", "<title>Gobba Hotel</title>")
+html = html.replace('name="apple-mobile-web-app-title" content="Nitro"', 'name="apple-mobile-web-app-title" content="Gobba Hotel"')
+html = html.replace('name="application-name" content="Nitro"', 'name="application-name" content="Gobba Hotel"')
+index.write_text(html)
