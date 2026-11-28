@@ -22,7 +22,6 @@ gateway = """  gobba-gateway:
 
 """
 original = original.replace("\nnetworks:\n", "\n" + gateway + "networks:\n", 1)
-compose.write_text(original)
 name = os.environ.get("CODESPACE_NAME")
 domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
 if name and domain:
@@ -30,6 +29,23 @@ if name and domain:
     http, ws = f"https://{host}", f"wss://{host}"
 else:
     http, ws = "http://localhost:8000", "ws://localhost:8000"
+portal = """  gobba-portal:
+    build:
+      context: ../../portal
+    environment:
+      DB_HOST: mysql
+      DB_USER: arcturus_user
+      DB_PASSWORD: arcturus_pw
+      DB_NAME: arcturus
+      PORTAL_ORIGIN: "ORIGIN_PLACEHOLDER"
+    networks:
+      nitro:
+    depends_on:
+      - mysql
+
+"""
+original = original.replace("\nnetworks:\n", "\n" + portal.replace("ORIGIN_PLACEHOLDER", http) + "networks:\n", 1)
+compose.write_text(original)
 path = root / "nitro/configuration/nitro-react/public/renderer-config.json"
 config = json.loads(subprocess.check_output(["git", "-C", str(root), "show", "HEAD:nitro/configuration/nitro-react/public/renderer-config.json"], text=True))
 def rewrite(value):
