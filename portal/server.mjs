@@ -44,7 +44,19 @@ const server=http.createServer(async(req,res)=>{
         if(req.method==='GET' && path==='/portal-api/health'){await pool.query('SELECT 1 FROM gobba_accounts LIMIT 1');return send(res,200,{ok:true});}
         if(req.method==='GET' && path==='/portal-api/me'){const user=await session(req);return send(res,user?200:401,user?{user}:{error:'Entre na sua conta.'});}
         if(req.method!=='POST') return send(res,404,{error:'Não encontrado.'});
-        if(req.headers.origin!==origin) return send(res,403,{error:'Origem não autorizada.'});
+        if(req.headers.origin!==origin) {
+            const safeOrigin = value => {
+                if(typeof value !== 'string') return '(ausente)';
+                try { const u = new URL(value); return u.origin; } catch { return value === 'null' ? 'null' : '(inválida)'; }
+            };
+            console.warn('PORTAL_ORIGIN_REJECTED', JSON.stringify({
+                expected: origin,
+                received: safeOrigin(req.headers.origin),
+                refererOrigin: safeOrigin(req.headers.referer),
+                fetchSite: ['same-origin','same-site','cross-site','none'].includes(req.headers['sec-fetch-site']) ? req.headers['sec-fetch-site'] : '(ausente ou inválido)'
+            }));
+            return send(res,403,{error:'Origem não autorizada.'});
+        }
         if(path==='/portal-api/logout'){const t=getToken(req);if(t)await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(t)]);return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});}
         if(!['/portal-api/login','/portal-api/register'].includes(path))return send(res,404,{error:'Não encontrado.'});
         if(!admit())return send(res,429,{error:'Muitas tentativas. Tente novamente em um minuto.'},{'Retry-After':'60'});
