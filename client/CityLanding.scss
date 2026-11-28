@@ -29,7 +29,8 @@
         position: absolute;
         left: min(34.65cqw, 62.33cqh);
         bottom: 22%;
-        transform: translateX(-50%);
+        transform: translateX(-50%) scale(1.35);
+        transform-origin: center bottom;
         z-index: 2;
         pointer-events: none;
         background-position: center bottom;
