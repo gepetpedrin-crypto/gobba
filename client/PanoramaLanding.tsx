@@ -52,8 +52,10 @@ export const HotelView: FC<{}> = () =>
             </div>
             <img className="panorama-brand" src="/cms/assets/logo.png" alt="Gobba Hotel" />
             <a className="panorama-back" href="/cms/account.html" title="Voltar ao CMS" aria-label="Voltar à minha página">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M19 12H5m7-7-7 7 7 7" />
+                <svg width="28" height="28" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
+                    <path fill="#17364d" d="M9 2h4v3h-3v3h12v8H10v3h3v3H9v-3H6v-3H3v-3H0v-2h3V8h3V5h3z" />
+                    <path fill="#fff2b4" d="M9 5h2v2H8v3h12v4H8v3h3v2H9v-2H6v-3H3v-4h3V7h3z" />
+                    <path fill="#e5b347" d="M3 12h17v2H8v3h3v2H9v-2H6v-3H3z" />
                 </svg>
             </a>
             <section className="panorama-news">
