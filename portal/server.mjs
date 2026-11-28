@@ -70,7 +70,7 @@ const server=http.createServer(async(req,res)=>{
             try {
                 await body(req);
                 const ticket=token();
-                await pool.execute('INSERT INTO gobba_ticket_leases(user_id,ticket_hash,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 60 SECOND)) ON DUPLICATE KEY UPDATE ticket_hash=VALUES(ticket_hash),expires_at=VALUES(expires_at)',[user.id,digest(ticket)]);
+                await pool.execute('INSERT INTO gobba_ticket_leases(user_id,ticket_hash,expires_at,session_hash) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 60 SECOND),?) ON DUPLICATE KEY UPDATE ticket_hash=VALUES(ticket_hash),expires_at=VALUES(expires_at),session_hash=VALUES(session_hash)',[user.id,digest(ticket),digest(getToken(req))]);
                 return send(res,200,{ticket});
             } finally {active--;}
         }
