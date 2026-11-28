@@ -36,10 +36,15 @@ async function session(req) {
     if(!rows[0]) console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:'session_missing_or_expired',cookieCount:count}));
     return rows[0] || null;
 }
+async function audit(id,event) {
+    try { await pool.execute('INSERT INTO gobba_access_events(user_id,event_type) VALUES(?,?)',[id,event]); }
+    catch(e) { console.error('Portal audit failed:',e.code||e.name); }
+}
 async function issue(req,res,id) {
     const t=token(), old=getToken(req);
     if(old) await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(old)]);
     await pool.execute('INSERT INTO gobba_sessions(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 12 HOUR))',[digest(t),id]);
+    await audit(id, 'login_success');
     console.info('PORTAL_SESSION_ISSUED', JSON.stringify({userId:id,previousCookiePresent:!!old}));
     return send(res,200,{ok:true},{'Set-Cookie':cookie(t,43200)});
 }
@@ -62,7 +67,7 @@ const server=http.createServer(async(req,res)=>{
             }));
             return send(res,403,{error:'Origem não autorizada.'});
         }
-        if(path==='/portal-api/logout'){const t=getToken(req);if(t)await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(t)]);return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});}
+        if(path==='/portal-api/logout'){const t=getToken(req);if(t){const user=await session(req);await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(t)]);if(user)await audit(user.id,'logout');}return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});}
         if(path==='/portal-api/ticket'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
@@ -99,4 +104,13 @@ const server=http.createServer(async(req,res)=>{
     }catch(e){if(!e.status)console.error('Portal request failed:',e.code||e.name);if(!res.headersSent)send(res,e.status||500,{error:'Não foi possível concluir a operação.'});}
 });
 server.requestTimeout=15000;server.headersTimeout=10000;server.listen(8082,'0.0.0.0');
-setInterval(()=>pool.execute('DELETE FROM gobba_sessions WHERE expires_at<=UTC_TIMESTAMP()').catch(()=>{}),3600000).unref();
+setInterval(async()=>{
+    for(const sql of [
+        'DELETE FROM gobba_sessions WHERE expires_at<=UTC_TIMESTAMP()',
+        'DELETE FROM gobba_ticket_leases WHERE expires_at<=UTC_TIMESTAMP()',
+        'DELETE FROM gobba_consumed_tickets WHERE expires_at<=UTC_TIMESTAMP()',
+        'DELETE FROM gobba_access_events WHERE created_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 90 DAY)'
+    ]) {
+        try { await pool.execute(sql); } catch(e) { console.error('Portal cleanup failed:',e.code||e.name); }
+    }
+},60000).unref();
