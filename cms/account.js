@@ -26,3 +26,23 @@ mode();showNotice(notice);
 profile().catch(e=>{if(e.status!==401)showNotice('Não foi possível consultar sua conta. Tente novamente.');});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){void refreshOnline();if(!$('profile').hidden)api('me').then(({user})=>{avatarAccount=user;showAvatar();}).catch(()=>{});}});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+
+const eventLabels={login_success:'Entrada na conta',logout:'Saída da conta',concurrent_login_blocked:'Tentativa de acesso simultâneo bloqueada',ticket_replay_blocked:'Credencial de entrada reutilizada e bloqueada'};
+async function loadSecurity(){
+    const button=$('security-refresh'), list=$('security-events'), status=$('security-status');
+    button.disabled=true;list.replaceChildren();status.textContent='Carregando histórico…';
+    try{
+        const {events}=await api('security-history');
+        for(const event of events){
+            const item=document.createElement('li'),label=document.createElement('strong'),time=document.createElement('time');
+            label.textContent=Object.hasOwn(eventLabels,event.event_type)?eventLabels[event.event_type]:'Evento de segurança';
+            const date=new Date(Number(event.occurred_at)*1000);
+            if(Number.isFinite(date.getTime())){time.dateTime=date.toISOString();time.textContent=date.toLocaleString('pt-BR');}
+            item.append(label,time);list.append(item);
+        }
+        status.textContent=events.length?'Últimos '+events.length+' eventos da sua conta. Horários locais.':'Nenhum evento registrado.';
+    }catch(e){status.textContent='Não foi possível carregar o histórico. Tente novamente.';if(e.status===401)location.replace('account.html?sessionEnded=1');}
+    finally{button.disabled=false;}
+}
+$('security-toggle').onclick=()=>{const panel=$('security-panel');panel.hidden=false;$('security-toggle').setAttribute('aria-expanded','true');panel.scrollIntoView({block:'start'});void loadSecurity();};
+$('security-refresh').onclick=loadSecurity;
