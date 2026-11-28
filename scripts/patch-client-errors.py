@@ -20,11 +20,54 @@ changes = {
     "FC, useCallback, useEffect, useState": "FC, useCallback, useEffect, useState, useRef",
     "const [ isReady, setIsReady ] = useState(false);": "const gobbaAuthenticated = useRef(false);\n    const [ isReady, setIsReady ] = useState(false);",
 }
+# Preserve the exact previous managed version as an allowed upgrade.
+previous = original
+for before, after in changes.items():
+    previous = previous.replace(before, after)
+
+changes.update({
+    "case NitroCommunicationDemoEvent.CONNECTION_CLOSED:": """case NitroCommunicationDemoEvent.CONNECTION_CLOSED:
+                setIsReady(false);
+                setIsError(true);
+                setMessage('Conexão encerrada. Verificando sua sessão...');
+                try
+                {
+                    const response = await fetch('/portal-api/me', {
+                        credentials: 'same-origin', cache: 'no-store',
+                        signal: AbortSignal.timeout(5000)
+                    });
+                    window.location.replace(response.status === 401
+                        ? '/cms/account.html?sessionEnded=1'
+                        : '/cms/account.html?connectionEnded=1');
+                }
+                catch
+                {
+                    window.location.replace('/cms/account.html?connectionEnded=1');
+                }
+                return;
+            case '__gobba_unused_closed_handler__':""",
+    "case NitroCommunicationDemoEvent.CONNECTION_ERROR:": """case NitroCommunicationDemoEvent.CONNECTION_ERROR:
+                setIsReady(false);
+                setIsError(true);
+                setMessage('Conexão encerrada. Voltando à sua conta...');
+                window.setTimeout(() => window.location.replace('/cms/account.html?connectionEnded=1'), 1500);
+                return;
+            case '__gobba_unused_error_handler__':""",
+})
+# Replace the complete original cases rather than leaving unreachable switch cases.
+for event in ("CONNECTION_CLOSED", "CONNECTION_ERROR"):
+    key = "case NitroCommunicationDemoEvent." + event + ":"
+    replacement = changes.pop(key).split("            case '__gobba_unused_")[0].rstrip()
+    begin = patched.index(key)
+    end = patched.index("\n            case ", begin + len(key))
+    patched = patched[:begin] + replacement + patched[end:]
+# The connection error message was removed with the original cases.
+changes.pop("setMessage('Connection Error');")
 for before, after in changes.items():
     if before not in patched:
         raise SystemExit("Unexpected Nitro source: " + before)
     patched = patched.replace(before, after)
-if path.read_text() not in (original, patched):
+if path.read_text() not in (original, previous, patched):
     raise SystemExit("Local App changes detected; refusing overwrite.")
 path.write_text(patched)
 print("Gobba: connection errors localized and authentication timeout enabled.")
