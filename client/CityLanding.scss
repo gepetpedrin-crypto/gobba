@@ -20,3 +20,24 @@
 @keyframes gobba-city-enter { from { transform: translateY(25px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @media(prefers-reduced-motion: reduce) { .nitro-hotel-view.gobba-city .gobba-city-scene img { animation: none; } }
 @media(max-width: 700px) { .nitro-hotel-view.gobba-city .city-brand { width: 115px; height: 65px; } .nitro-hotel-view.gobba-city .city-left { width: 85%; } .nitro-hotel-view.gobba-city .city-right { width: 60%; } .nitro-hotel-view.gobba-city .city-news { top: 24%; } }
+
+/* Anchor the player's feet to the paved area of the left illustration.
+   The image is 4:3 and constrained by both viewport width and scene height. */
+.nitro-hotel-view.gobba-city {
+    container-type: size;
+    .avatar-image.city-player {
+        position: absolute;
+        left: min(34.65cqw, 62.33cqh);
+        bottom: 22%;
+        transform: translateX(-50%);
+        z-index: 2;
+        pointer-events: none;
+        background-position: center bottom;
+    }
+}
+@media(max-width: 700px) {
+    .nitro-hotel-view.gobba-city .avatar-image.city-player {
+        left: min(46.75cqw, 62.33cqh);
+        bottom: calc(min(85cqw, 113.33cqh) * .195);
+    }
+}
