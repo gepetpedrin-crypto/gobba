@@ -55,8 +55,9 @@ const server=http.createServer(async(req,res)=>{
         if(req.method==='GET' && path==='/portal-api/me'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
-            // Do not expose legacy currency fields as active balances until the emulator mapping is verified.
-            return send(res,200,{user});
+            // Currency type 0 is the active Duckets balance in Arcturus.
+            const [currencies]=await pool.execute('SELECT amount FROM users_currency WHERE user_id=? AND type=0',[user.id]);
+            return send(res,200,{user:{...user,pixels:currencies[0]?.amount ?? 0}});
         }
         if(req.method==='GET' && path==='/portal-api/online'){
             const user=await session(req);
