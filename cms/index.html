@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#103f79">
 <title>Gobba Hotel — Seu mundo, suas histórias</title>
 <link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="home-auth.css?v=1">
+<script src="home-auth.js?v=1" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
@@ -31,8 +33,8 @@
 <div class="login-body">
 <p class="private-label"><span aria-hidden="true">●</span> Prévia privada</p>
 <p>O hotel já está disponível para testes. Entre e explore!</p>
-<a class="game-button green" href="account.html">Entrar na conta</a>
-<a class="game-button orange" href="account.html?mode=register">Criar conta</a>
+<a class="game-button green" href="account.html" data-auth-mode="login" aria-haspopup="dialog">Entrar na conta</a>
+<a class="game-button orange" href="account.html?mode=register" data-auth-mode="register" aria-haspopup="dialog">Criar conta</a>
 <p class="hint">Entre com sua própria conta para jogar.</p>
 </div></section>
 </div>
@@ -54,5 +56,12 @@
 </div></aside>
 </div></main>
 <footer><div class="shell footer-inner"><img src="assets/logo.png" alt="Gobba Hotel" width="116" height="70" loading="lazy"><div><strong>Gobba Hotel</strong> — Um mundo de amigos, quartos e histórias.<br><small>Projeto independente em desenvolvimento. Não afiliado ao Habbo oficial.</small></div></div></footer>
+<dialog class="login-panel home-auth" id="home-auth" aria-labelledby="home-auth-title">
+<h2><span id="home-auth-title">Entrar na sua conta</span><button class="modal-close" id="home-close" type="button" aria-label="Fechar">×</button></h2>
+<div class="login-body"><form id="home-auth-form" method="post" action="account.html">
+<label for="home-username">Nome de jogador</label><input id="home-username" name="username" autocomplete="username" required minlength="3" maxlength="25" pattern="[A-Za-z0-9_]+">
+<label for="home-password">Senha</label><input id="home-password" type="password" autocomplete="current-password" required minlength="12" maxlength="256">
+<p id="home-status" role="status" aria-live="polite"></p><button class="game-button green" id="home-submit" type="submit">Entrar</button><button class="modal-switch" id="home-switch" type="button">Criar conta</button>
+</form></div></dialog>
 </body>
 </html>
