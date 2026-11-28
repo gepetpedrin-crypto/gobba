@@ -3,4 +3,5 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/backup.sh
 docker compose -f .runtime/nitro-docker/docker-compose.yaml exec -T mysql sh -c 'exec mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < database/migrations/001_portal.sql
+docker compose -f .runtime/nitro-docker/docker-compose.yaml exec -T mysql sh -c 'exec mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < database/migrations/002_session_tickets.sql
 docker compose -f .runtime/nitro-docker/docker-compose.yaml exec -T mysql sh -c 'exec mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "SHOW TABLES LIKE '\''gobba_%'\'';"'
