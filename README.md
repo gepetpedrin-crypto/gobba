@@ -26,6 +26,14 @@ bash scripts/backup.sh
 
 ## Estado
 
-Integração inicial, ainda não validada em execução. A base externa possui dependências em outros repositórios; indisponibilidade ou licença de recursos pode impedir a instalação. Utilize apenas recursos gráficos cujo uso seja autorizado. O CMS, autenticação própria, catálogo e funcionalidades do jogo ainda precisam de validação. Não exponha o banco, o emulador ou o ticket de demonstração na internet.
+Protótipo jogável validado manualmente no Codespaces: autenticação de demonstração, quartos, chat, catálogo, compra de pacote, moedas e pets. A base externa possui dependências em outros repositórios; indisponibilidade ou licença de recursos pode impedir a instalação. Utilize apenas recursos gráficos cujo uso seja autorizado. O portal, a autenticação própria e a cobertura completa das funcionalidades ainda precisam de implementação ou validação. Não exponha o banco, o emulador ou o ticket de demonstração na internet.
 
 Base: https://github.com/Holo5/nitro-docker (commit 8915ee29410f0114f734c4f43eb3199856091596). Consulte as licenças dos componentes antes de redistribuir.
+
+## Recursos do jogo
+
+Se a instalação ainda não tiver os dados convertidos, execute `bash scripts/assets.sh` com os serviços Nitro em funcionamento. Quando a conversão terminar (o watcher pode continuar aberto), execute em outro terminal `bash scripts/publish-assets.sh`. Para verificar os oito JSON essenciais, execute `bash scripts/check-assets.sh`. Isso não comprova a conversão completa dos sprites. Não é necessário reconverter recursos de uma instalação funcional.
+
+## Evolução
+
+Consulte [o roadmap](docs/roadmap.md) para arquitetura, segurança, acessibilidade e plano do cliente independente. A porta 8000 deve permanecer privada até a substituição do acesso de demonstração.
