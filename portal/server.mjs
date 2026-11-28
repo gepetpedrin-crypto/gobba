@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {staffAction} from './staff-controls.mjs';
 import {playerSearch,listPlayers,playerDetails,hotelStats} from './staff.mjs';
 import {isStaff,validateNews,publishedNews} from './news.mjs';
 import { communitySection } from './community.mjs';
@@ -35,7 +36,7 @@ async function session(req) {
         return null;
     }
     if(count>1) console.info('PORTAL_COOKIE_DEDUPLICATED', JSON.stringify({path:req.url,cookieCount:count}));
-    const [rows]=await pool.execute('SELECT u.id,u.username,u.credits,u.look FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [digest(t)]);
+    const [rows]=await pool.execute('SELECT u.id,u.username,u.credits,u.look FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() AND NOT EXISTS (SELECT 1 FROM gobba_account_suspensions b WHERE b.user_id=u.id AND b.expires_at>UTC_TIMESTAMP())', [digest(t)]);
     if(!rows[0]) console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:'session_missing_or_expired',cookieCount:count}));
     return rows[0] || null;
 }
@@ -50,6 +51,8 @@ async function issue(req,res,id,expectedHash) {
         await conn.beginTransaction();
         const [rows]=await conn.execute('SELECT password_hash FROM gobba_accounts WHERE user_id=? FOR UPDATE',[id]);
         if(!rows[0]||rows[0].password_hash!==expectedHash){await conn.rollback();return send(res,401,{error:'Nome ou senha incorretos.'});}
+        const [blocked]=await conn.execute('SELECT user_id FROM gobba_account_suspensions WHERE user_id=? AND expires_at>UTC_TIMESTAMP()',[id]);
+        if(blocked.length){await conn.rollback();return send(res,403,{error:'Sua conta está temporariamente suspensa.'});}
         if(old) await conn.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(old)]);
         await conn.execute('INSERT INTO gobba_sessions(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 12 HOUR))',[digest(t),id]);
         await conn.commit();
@@ -129,6 +132,13 @@ const server=http.createServer(async(req,res)=>{
             if(!Number.isSafeInteger(data.id)||data.id<=0)return send(res,400,{error:'Jogador inválido.'});
             const details=await playerDetails(pool,data.id);
             return details?send(res,200,details):send(res,404,{error:'Jogador não encontrado.'});
+        }
+        if(path==='/portal-api/staff/action'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!await isStaff(pool,user.id))return send(res,403,{error:'Acesso restrito à equipe.'});
+            await staffAction(pool,user.id,digest(getToken(req)),await body(req));
+            return send(res,200,{ok:true});
         }
         if(path==='/portal-api/staff/news'){
             const user=await session(req);
@@ -214,7 +224,7 @@ const server=http.createServer(async(req,res)=>{
             } catch(e){await conn.rollback();if(e.code==='ER_DUP_ENTRY')return send(res,409,{error:'Nome indisponível.'});throw e;}finally{conn.release();}
             return await issue(req,res,id,hash);
         } finally {active--;}
-    }catch(e){if(!e.status)console.error('Portal request failed:',e.code||e.name);if(!res.headersSent)send(res,e.status||500,{error:'Não foi possível concluir a operação.'});}
+    }catch(e){if(!e.status)console.error('Portal request failed:',e.code||e.name);if(!res.headersSent)send(res,e.status||500,{error:e.publicMessage||'Não foi possível concluir a operação.'});}
 });
 server.requestTimeout=15000;server.headersTimeout=10000;server.listen(8082,'0.0.0.0');
 setInterval(async()=>{
