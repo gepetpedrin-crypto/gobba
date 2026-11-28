@@ -10,4 +10,4 @@ $('logout').onclick=async()=>{try{await api('logout',{});location.reload();}catc
 $('play').onclick=()=>location.assign('/');
 mode();profile().catch(()=>{});
 
-if(new URLSearchParams(location.search).has('hotelError')) $('message').textContent='Não foi possível conectar ao hotel. Tente entrar novamente.';
+if(new URLSearchParams(location.search).has('hotelError')) $('message').textContent='Não foi possível entrar no hotel. Se sua conta já estiver conectada em outro navegador, encerre aquela conexão antes de tentar novamente.';
