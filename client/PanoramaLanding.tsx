@@ -2,6 +2,7 @@ import { RoomSessionEvent } from '@nitrots/nitro-renderer';
 import { FC, useState, useEffect } from 'react';
 import { useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
 import { LayoutAvatarImageView } from '../../common';
+import { GetSessionDataManager } from '../../api';
 import './PanoramaLanding.scss';
 
 export const HotelView: FC<{}> = () =>
@@ -20,12 +21,34 @@ export const HotelView: FC<{}> = () =>
         url.searchParams.delete('sso');
         window.history.replaceState(null, '', url);
     }, [userFigure]);
+    useEffect(() =>
+    {
+        if(!isVisible || !userFigure) return;
+        const userId = GetSessionDataManager().userId;
+        if(!Number.isInteger(userId) || userId <= 0) return;
+        const avatar = document.querySelector<HTMLElement>('.gobba-panorama .panorama-player');
+        if(!avatar) return;
+        const save = () =>
+        {
+            const match = avatar.style.backgroundImage.match(/^url\(["']?(data:image\/png;base64,[A-Za-z0-9+/=]+)["']?\)$/);
+            if(!match || match[1].length > 200000) return;
+            try
+            {
+                localStorage.setItem('gobba.avatar.preview', JSON.stringify({ userId, figure: userFigure, image: match[1] }));
+            }
+            catch { /* A blocked or full browser cache must not affect the hotel. */ }
+        };
+        const observer = new MutationObserver(save);
+        observer.observe(avatar, { attributes: true, attributeFilter: ['style'] });
+        save();
+        return () => observer.disconnect();
+    }, [isVisible, userFigure]);
     if(!isVisible) return null;
     return (
         <div className="nitro-hotel-view gobba-panorama" lang="pt-BR">
             <div className="panorama-stage">
                 <img className="panorama-art" src="/cms/assets/client-city/panorama.png" alt="" />
-                <LayoutAvatarImageView classNames={ [ "panorama-player" ] } figure={userFigure} direction={2} />
+                <LayoutAvatarImageView key={userFigure || 'empty'} classNames={ [ "panorama-player" ] } figure={userFigure} direction={2} />
             </div>
             <img className="panorama-brand" src="/cms/assets/logo.png" alt="Gobba Hotel" />
             <section className="panorama-news">
