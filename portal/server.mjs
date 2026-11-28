@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {isStaff,validateNews,publishedNews} from './news.mjs';
 import { communitySection } from './community.mjs';
 import { pool } from './db.mjs';
 import { validName, validPassword, hashPassword, verifyPassword, token, digest } from './auth.mjs';
@@ -60,6 +61,15 @@ const server=http.createServer(async(req,res)=>{
     try {
         const path=req.url;
         if(req.method==='GET' && path==='/portal-api/health'){await pool.query('SELECT 1 FROM gobba_accounts LIMIT 1');return send(res,200,{ok:true});}
+        if(req.method==='GET' && path==='/portal-api/news')return send(res,200,{news:await publishedNews(pool)});
+        if(req.method==='GET' && path==='/portal-api/staff'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!await isStaff(pool,user.id))return send(res,403,{error:'Acesso restrito à equipe.'});
+            const [news]=await pool.execute('SELECT id,title,summary,article,image_key,published_at FROM gobba_news ORDER BY id DESC LIMIT 50');
+            const [events]=await pool.execute('SELECT e.event_type,e.created_at,u.username FROM gobba_access_events e JOIN users u ON u.id=e.user_id ORDER BY e.created_at DESC LIMIT 50');
+            return send(res,200,{news,events});
+        }
         if(req.method==='GET' && path==='/portal-api/me'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
@@ -98,6 +108,28 @@ const server=http.createServer(async(req,res)=>{
             return send(res,403,{error:'Origem não autorizada.'});
         }
         if(path==='/portal-api/logout'){const t=getToken(req);if(t){const user=await session(req);await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(t)]);if(user)await audit(user.id,'logout');}return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});}
+        if(path==='/portal-api/staff/news'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!await isStaff(pool,user.id))return send(res,403,{error:'Acesso restrito à equipe.'});
+            const data=validateNews(await body(req));
+            if(!data)return send(res,400,{error:'Confira o título, resumo, texto e imagem.'});
+            const [result]=await pool.execute('INSERT INTO gobba_news(author_id,title,summary,article,image_key,published_at) SELECT user_id,?,?,?,?,IF(?,UTC_TIMESTAMP(),NULL) FROM gobba_staff WHERE user_id=?',[data.title,data.summary,data.article,data.image_key,data.publish,user.id]);
+            if(!result.affectedRows)return send(res,403,{error:'Acesso restrito à equipe.'});
+            await audit(user.id,'news_created');
+            return send(res,201,{ok:true});
+        }
+        if(path==='/portal-api/staff/news-status'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!await isStaff(pool,user.id))return send(res,403,{error:'Acesso restrito à equipe.'});
+            const {id,publish}=await body(req);
+            if(!Number.isSafeInteger(id)||id<=0||typeof publish!=='boolean')return send(res,400,{error:'Notícia inválida.'});
+            const [result]=await pool.execute('UPDATE gobba_news n JOIN gobba_staff s ON s.user_id=? SET n.published_at=IF(?,COALESCE(n.published_at,UTC_TIMESTAMP()),NULL) WHERE n.id=?',[user.id,publish,id]);
+            if(!result.affectedRows)return send(res,404,{error:'Notícia não encontrada.'});
+            await audit(user.id,publish?'news_published':'news_unpublished');
+            return send(res,200,{ok:true});
+        }
         if(path==='/portal-api/change-password'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
