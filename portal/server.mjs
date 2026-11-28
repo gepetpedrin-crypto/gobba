@@ -64,6 +64,12 @@ const server=http.createServer(async(req,res)=>{
             const amounts=new Map(currencies.map(row=>[Number(row.type),Number(row.amount)]));
             return send(res,200,{user:{...user,pixels:amounts.get(0) ?? 0,points:validPrimary?(amounts.get(primary) ?? 0):null}});
         }
+        if(req.method==='GET' && path==='/portal-api/security-history'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            const [events]=await pool.execute("SELECT event_type, UNIX_TIMESTAMP(created_at) AS occurred_at FROM gobba_access_events WHERE user_id=? ORDER BY id DESC LIMIT 30",[user.id]);
+            return send(res,200,{events});
+        }
         if(req.method==='GET' && path==='/portal-api/online'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
