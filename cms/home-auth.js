@@ -21,3 +21,11 @@ form.addEventListener('submit',async e=>{
  }catch(e){status.textContent=e.message==='Failed to fetch'?'Não foi possível conectar. Tente novamente.':e.message;password.value='';password.focus();}
  finally{busy=false;submit.disabled=close.disabled=toggle.disabled=false;}
 });
+
+const entryParams=new URLSearchParams(location.search);
+if(['login','register'].includes(entryParams.get('mode'))&&typeof dialog.showModal==='function'){
+ mode(entryParams.get('mode')==='register');dialog.showModal();username.focus();
+ status.textContent=entryParams.has('passwordChanged')?'Senha alterada. Entre com sua nova senha.':entryParams.has('sessionEnded')?'Sua sessão expirou ou foi encerrada. Entre novamente.':entryParams.has('hotelError')?'Não foi possível entrar no hotel. Entre novamente.':entryParams.has('connectionEnded')?'A conexão com o hotel foi encerrada.':'';
+ for(const key of ['mode','passwordChanged','sessionEnded','hotelError','connectionEnded'])entryParams.delete(key);
+ history.replaceState(null,'',location.pathname+(entryParams.size?'?'+entryParams.toString():'')+location.hash);
+}
