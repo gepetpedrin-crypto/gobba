@@ -67,7 +67,17 @@ html = subprocess.check_output(["git", "-C", str(client), "show", "81702e1a58e06
 html = html.replace("<title>Nitro</title>", "<title>Gobba Hotel</title>")
 html = html.replace('name="apple-mobile-web-app-title" content="Nitro"', 'name="apple-mobile-web-app-title" content="Gobba Hotel"')
 html = html.replace('name="application-name" content="Nitro"', 'name="application-name" content="Gobba Hotel"')
+sso_line = '"sso.ticket": (new URLSearchParams(window.location.search).get(\'sso\') || null),'
+if html.count(sso_line) != 1:
+    raise SystemExit("Unexpected Nitro SSO configuration; refusing patch.")
+html = html.replace(sso_line, '"sso.ticket": null,')
 index.write_text(html)
+entry = client / "src/index.tsx"
+upstream_entry = subprocess.check_output(["git", "-C", str(client), "show", "81702e1a58e0619fbb28332130ff79c9ba73304f:src/index.tsx"], text=True)
+new_entry = pathlib.Path("client/AuthenticatedEntry.tsx").read_text()
+if entry.read_text() not in (upstream_entry, new_entry):
+    raise SystemExit("Local Nitro entry changes detected; refusing overwrite.")
+entry.write_text(new_entry)
 
 # Restore upstream landing view while preserving the Gobba browser title.
 landing = client / "src/components/hotel-view"
