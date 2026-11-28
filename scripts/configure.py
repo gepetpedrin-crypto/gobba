@@ -61,7 +61,11 @@ original_view = subprocess.check_output(["git", "-C", str(client), "show", "8170
 import shutil
 city_art = pathlib.Path("cms/assets/client-city")
 required = ("skyline.png", "clouds.png", "left.png", "right.png")
-if all((city_art / filename).is_file() for filename in required):
+if (city_art / "panorama.png").is_file():
+    shutil.copyfile("client/PanoramaLanding.tsx", landing / "HotelView.tsx")
+    shutil.copyfile("client/PanoramaLanding.scss", landing / "PanoramaLanding.scss")
+    print("Gobba panorama landing enabled.")
+elif all((city_art / filename).is_file() for filename in required):
     shutil.copyfile("client/CityLanding.tsx", landing / "HotelView.tsx")
     shutil.copyfile("client/CityLanding.scss", landing / "CityLanding.scss")
     print("Gobba city landing enabled.")
