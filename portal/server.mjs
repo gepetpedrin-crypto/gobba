@@ -32,7 +32,7 @@ async function session(req) {
         return null;
     }
     if(count>1) console.info('PORTAL_COOKIE_DEDUPLICATED', JSON.stringify({path:req.url,cookieCount:count}));
-    const [rows]=await pool.execute('SELECT u.id,u.username,u.credits,u.pixels,u.points FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [digest(t)]);
+    const [rows]=await pool.execute('SELECT u.id,u.username,u.credits FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [digest(t)]);
     if(!rows[0]) console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:'session_missing_or_expired',cookieCount:count}));
     return rows[0] || null;
 }
@@ -52,7 +52,18 @@ const server=http.createServer(async(req,res)=>{
     try {
         const path=req.url;
         if(req.method==='GET' && path==='/portal-api/health'){await pool.query('SELECT 1 FROM gobba_accounts LIMIT 1');return send(res,200,{ok:true});}
-        if(req.method==='GET' && path==='/portal-api/me'){const user=await session(req);return send(res,user?200:401,user?{user}:{error:'Entre na sua conta.'});}
+        if(req.method==='GET' && path==='/portal-api/me'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            // Do not expose legacy currency fields as active balances until the emulator mapping is verified.
+            return send(res,200,{user});
+        }
+        if(req.method==='GET' && path==='/portal-api/online'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            const [rows]=await pool.execute("SELECT COUNT(*) AS total FROM users WHERE online=1");
+            return send(res,200,{online:Number(rows[0].total)});
+        }
         if(req.method!=='POST') return send(res,404,{error:'Não encontrado.'});
         if(!allowsOrigin(req.headers, origin, process.env.PORTAL_CODESPACES === '1')) {
             const safeOrigin = value => {
