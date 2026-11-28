@@ -52,8 +52,7 @@ html = html.replace('name="apple-mobile-web-app-title" content="Nitro"', 'name="
 html = html.replace('name="application-name" content="Nitro"', 'name="application-name" content="Gobba Hotel"')
 index.write_text(html)
 
-# Apply the versioned landing view to the pinned client checkout.
-import shutil
+# Restore upstream landing view while preserving the Gobba browser title.
 landing = client / "src/components/hotel-view"
-for filename in ("HotelView.tsx", "GobbaLanding.scss"):
-    shutil.copyfile(pathlib.Path("client") / filename, landing / filename)
+original_view = subprocess.check_output(["git", "-C", str(client), "show", "81702e1a58e0619fbb28332130ff79c9ba73304f:src/components/hotel-view/HotelView.tsx"], text=True)
+(landing / "HotelView.tsx").write_text(original_view)
