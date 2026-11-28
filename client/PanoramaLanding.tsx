@@ -1,5 +1,5 @@
 import { RoomSessionEvent } from '@nitrots/nitro-renderer';
-import { FC, useState } from 'react';
+import { FC, useState, useEffect } from 'react';
 import { useRoomSessionManagerEvent, useSessionInfo } from '../../hooks';
 import { LayoutAvatarImageView } from '../../common';
 import './PanoramaLanding.scss';
@@ -13,6 +13,14 @@ export const HotelView: FC<{}> = () =>
         if(event.type === RoomSessionEvent.CREATED) setIsVisible(false);
         else if(event.type === RoomSessionEvent.ENDED) setIsVisible(event.openLandingView);
     });
+    useEffect(() =>
+    {
+        if(!userFigure) return;
+        (window as Window & { gobbaHotelReady?: boolean }).gobbaHotelReady = true;
+        const url = new URL(window.location.href);
+        url.searchParams.delete('sso');
+        window.history.replaceState(null, '', url);
+    }, [userFigure]);
     if(!isVisible) return null;
     return (
         <div className="nitro-hotel-view gobba-panorama" lang="pt-BR">
