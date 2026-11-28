@@ -1,0 +1,43 @@
+import json
+import os
+import pathlib
+import re
+
+root = pathlib.Path(".runtime/nitro-docker")
+compose = root / "docker-compose.yaml"
+# Always derive from the pinned upstream file, preserving the database volume.
+import subprocess
+original = subprocess.check_output(["git", "-C", str(root), "show", "HEAD:docker-compose.yaml"], text=True)
+# Remove every direct host port mapping; only the private gateway is forwarded.
+original = re.sub(r"(?m)^    ports:\n(?:      - [^\n]+\n)+", "", original)
+gateway = """  gobba-gateway:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - ./gobba-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      nitro:
+
+"""
+original = original.replace("\nnetworks:\n", "\n" + gateway + "networks:\n", 1)
+compose.write_text(original)
+name = os.environ.get("CODESPACE_NAME")
+domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+if name and domain:
+    host = f"{name}-8000.{domain}"
+    http, ws = f"https://{host}", f"wss://{host}"
+else:
+    http, ws = "http://localhost:8000", "ws://localhost:8000"
+path = root / "nitro/configuration/nitro-react/public/renderer-config.json"
+config = json.loads(subprocess.check_output(["git", "-C", str(root), "show", "HEAD:nitro/configuration/nitro-react/public/renderer-config.json"], text=True))
+def rewrite(value):
+    if isinstance(value, str):
+        return value.replace("ws://127.0.0.1:2096", ws + "/ws").replace("http://127.0.0.1:8080", http + "/assets").replace("http://127.0.0.1:8081", http + "/swf")
+    if isinstance(value, dict):
+        return {k: rewrite(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [rewrite(v) for v in value]
+    return value
+path.write_text(json.dumps(rewrite(config), indent=2) + "\n")
+(root / "gobba-nginx.conf").write_text(pathlib.Path("config/nginx.conf").read_text())
