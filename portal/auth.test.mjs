@@ -17,3 +17,14 @@ test('Codespaces relay origin is accepted only with matching same-origin metadat
  assert.equal(allowsOrigin({origin:expected},expected,false),true);
  assert.equal(allowsOrigin({...h,referer:'https://example.com/'},'https://example.com',true),false);
 });
+
+import {parseSessionCookie} from './session-cookie.mjs';
+test('session cookies accept identical duplicates but reject ambiguity',()=>{
+ const a='a'.repeat(64), b='b'.repeat(64), c='__Host-gobba=';
+ assert.equal(parseSessionCookie(c+a).token,a);
+ assert.deepEqual(parseSessionCookie(c+a+'; '+c+a),{token:a,count:2,distinct:1});
+ assert.equal(parseSessionCookie(c+a+'; '+c+b).token,null);
+ assert.equal(parseSessionCookie(c+'; '+c+a).token,null);
+ assert.equal(parseSessionCookie(c+'invalid').token,null);
+ assert.equal(parseSessionCookie('other='+a).token,null);
+});
