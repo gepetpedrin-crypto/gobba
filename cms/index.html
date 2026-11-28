@@ -1,8 +1,58 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#173b52"><title>Gobba — Seu mundo, suas histórias</title><link rel="stylesheet" href="style.css"></head>
-<body><a class="skip" href="#main">Ir para conteúdo</a><header><div class="wrap top"><a class="logo" href="./" aria-label="Gobba, início">GOBBA<span>HOTEL</span></a><nav aria-label="Principal"><a href="./" aria-current="page">Início</a><a href="#comunidade">Comunidade</a><a href="#ajuda">Ajuda</a></nav><a class="button small" href="/?sso=123">Entrar no hotel ↗</a></div></header>
-<main id="main" class="wrap"><section class="hero"><div class="hero-copy"><span class="eyebrow">UM NOVO CAPÍTULO</span><h1>Seu mundo.<br>Suas histórias.</h1><p>Construa seu quarto, explore o hotel e crie suas próprias aventuras em um mundo de pixels.</p><a class="button" href="/?sso=123">Jogar agora</a><p class="note">Prévia privada • acesso de demonstração</p></div><img src="city.svg" alt="Ilustração pixel art de uma pequena cidade com hotel, árvores e praça" width="480" height="300"></section>
-<div class="notice"><strong>Estamos construindo o Gobba!</strong> O cadastro e o login próprios ainda estão em desenvolvimento. Esta versão é exclusiva para testes privados.</div>
-<section id="comunidade"><h2>O que acontece no hotel</h2><div class="cards"><article><div class="art room" aria-hidden="true">▦</div><div class="card-body"><span class="tag">QUARTOS</span><h3>Um espaço só seu</h3><p>Decore, organize e dê personalidade ao seu canto no hotel.</p></div></article><article><div class="art social" aria-hidden="true">★</div><div class="card-body"><span class="tag">COMUNIDADE</span><h3>Novas histórias</h3><p>O futuro do Gobba será construído junto com seus jogadores.</p></div></article><article><div class="art news" aria-hidden="true">◆</div><div class="card-body"><span class="tag">DESENVOLVIMENTO</span><h3>Um hotel em evolução</h3><p>Nosso portal e os recursos de acessibilidade estão em preparação.</p></div></article></div></section>
-<section id="ajuda" class="help"><h2>Precisa de ajuda?</h2><details><summary>Como entrar no hotel?</summary><p>Use o botão Jogar agora. Nesta prévia privada, o acesso é feito pela conta de demonstração.</p></details><details><summary>Posso criar minha conta?</summary><p>Ainda não. O sistema de cadastro e login está em desenvolvimento.</p></details><details><summary>Preciso instalar algum programa?</summary><p>Não. O cliente atual funciona no navegador com HTML5 e WebGL.</p></details></section></main>
-<footer><div class="wrap">© Gobba — Projeto independente em desenvolvimento. Não afiliado ao Habbo oficial.</div></footer></body></html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103f79">
+<title>Gobba Hotel — Seu mundo, suas histórias</title>
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="header">
+<div class="shell header-inner">
+<a class="brand" href="./" aria-label="Gobba Hotel — início"><img src="assets/logo.png" alt="Gobba Hotel" width="260" height="100"></a>
+<nav aria-label="Menu principal">
+<a class="active" href="./" aria-current="page"><span aria-hidden="true">⌂</span> Início</a>
+<a href="#comunidade"><span aria-hidden="true">♟</span> Comunidade</a>
+<a href="#noticias"><span aria-hidden="true">▤</span> Notícias</a>
+<a href="#equipe"><span aria-hidden="true">★</span> Equipe</a>
+<a href="#ajuda"><span aria-hidden="true">?</span> Ajuda</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero" aria-label="Bem-vindo ao Gobba Hotel">
+<img class="hero-art" src="assets/hero.png" alt="" fetchpriority="high">
+<div class="shell hero-inner">
+<div class="hero-message"><h1>Entre agora e viva<br><strong>novas histórias.</strong></h1><p>Seu mundo, suas amizades, seu jeito de jogar.</p></div>
+<section class="login-panel" aria-labelledby="access-title">
+<h2 id="access-title"><span aria-hidden="true">▣</span> Acesse o Gobba</h2>
+<div class="login-body">
+<p class="private-label"><span aria-hidden="true">●</span> Prévia privada</p>
+<p>O hotel já está disponível para testes. Entre e explore!</p>
+<a class="game-button green" href="/?sso=123">Jogar agora <span aria-hidden="true">➜</span></a>
+<button class="game-button orange" type="button" disabled>Criar conta</button>
+<p class="hint">Cadastro e login próprios em desenvolvimento. Acesso atual pela conta de demonstração.</p>
+</div></section>
+</div>
+</section>
+<div class="shell content">
+<section id="noticias" class="news-section">
+<div class="section-head"><h2>Notícias do hotel</h2><span>Fique por dentro</span></div>
+<div class="news-grid">
+<article class="news"><div class="thumbnail"><img src="assets/news-opening.png" alt="Festa de boas-vindas na entrada do hotel" loading="lazy"><span>GOBBA</span></div><div class="news-body"><h3>Um hotel em construção</h3><p>O Gobba já é jogável em ambiente privado. Estamos preparando a próxima etapa.</p><details><summary>Ler mais</summary><p>Os testes iniciais de quartos, catálogo, chat e pets foram realizados. O lançamento público ainda não tem data.</p></details></div></article>
+<article class="news"><div class="thumbnail"><img src="assets/news-rooms.png" alt="Sala de hotel com sofás vermelhos e amigos" loading="lazy"><span>QUARTOS</span></div><div class="news-body"><h3>Crie seu próprio espaço</h3><p>Explore o catálogo e dê personalidade aos seus quartos.</p><details><summary>Ler mais</summary><p>Monte ambientes, organize suas mobílias e experimente as possibilidades de decoração no hotel.</p></details></div></article>
+<article class="news"><div class="thumbnail"><img src="assets/news-fashion.png" alt="Personagens experimentando roupas em uma boutique" loading="lazy"><span>VISUAIS</span></div><div class="news-body"><h3>Mostre seu estilo</h3><p>Combine roupas, cabelos e acessórios para criar seu personagem.</p><details><summary>Ler mais</summary><p>O cliente atual oferece personalização de avatares. Estamos trabalhando para deixar a experiência cada vez mais acessível.</p></details></div></article>
+</div></section>
+<aside id="comunidade" class="community"><h2><span aria-hidden="true">♟</span> Comunidade Gobba</h2><div class="community-body">
+<details><summary><span aria-hidden="true">🏆</span> Ranking</summary><p>Rankings serão disponibilizados após o sistema de contas.</p></details>
+<details><summary><span aria-hidden="true">★</span> Emblemas</summary><p>Explore os emblemas no cliente do hotel.</p></details>
+<details id="equipe"><summary><span aria-hidden="true">♛</span> Equipe</summary><p>O projeto está em desenvolvimento privado.</p></details>
+<details><summary><span aria-hidden="true">▦</span> Eventos</summary><p>Nenhum evento público anunciado.</p></details>
+<details id="ajuda"><summary><span aria-hidden="true">?</span> Ajuda</summary><p>Para testar, clique em Jogar agora. Não é necessário instalar Flash. O hotel ainda não está aberto ao público.</p></details>
+</div></aside>
+</div></main>
+<footer><div class="shell footer-inner"><img src="assets/logo.png" alt="Gobba Hotel" width="116" height="70" loading="lazy"><div><strong>Gobba Hotel</strong> — Um mundo de amigos, quartos e histórias.<br><small>Projeto independente em desenvolvimento. Não afiliado ao Habbo oficial.</small></div></div></footer>
+</body>
+</html>
