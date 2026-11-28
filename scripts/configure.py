@@ -51,3 +51,9 @@ html = html.replace("<title>Nitro</title>", "<title>Gobba Hotel</title>")
 html = html.replace('name="apple-mobile-web-app-title" content="Nitro"', 'name="apple-mobile-web-app-title" content="Gobba Hotel"')
 html = html.replace('name="application-name" content="Nitro"', 'name="application-name" content="Gobba Hotel"')
 index.write_text(html)
+
+# Apply the versioned landing view to the pinned client checkout.
+import shutil
+landing = client / "src/components/hotel-view"
+for filename in ("HotelView.tsx", "GobbaLanding.scss"):
+    shutil.copyfile(pathlib.Path("client") / filename, landing / filename)
