@@ -13,7 +13,7 @@
         transform: translateX(-50%);
         pointer-events: none;
     }
-    .panorama-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .panorama-art { display: block; width: 100%; height: 100%; object-fit: contain; mask-image: linear-gradient(to bottom, transparent 0%, #000 7%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 7%); }
     .avatar-image.panorama-player {
         position: absolute;
         left: 25%;
@@ -23,7 +23,7 @@
         transform-origin: center bottom;
         background-position: center bottom;
     }
-    .panorama-brand { position: absolute; top: 10px; left: 52px; width: 170px; height: 90px; object-fit: contain; }
+    .panorama-brand { position: absolute; top: 10px; left: 16px; width: 170px; height: 90px; object-fit: contain; }
     .panorama-back {
         position: absolute;
         top: 37px;
@@ -51,7 +51,7 @@
 @media(max-width:700px) {
     .nitro-hotel-view.gobba-panorama {
         .panorama-stage { width: max(100cqw, 240cqh); left: 25%; transform: translateX(-25%); }
-        .panorama-brand { left: 48px; width: 110px; height: 60px; }
+        .panorama-brand { left: 30px; width: 110px; height: 60px; }
         .panorama-back { top: 23px; left: 12px; }
         .panorama-news { top: 22%; }
     }
