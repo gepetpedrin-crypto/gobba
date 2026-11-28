@@ -32,6 +32,25 @@ for name, data in originals.items():
         data[key] = local[key]
         count += 1
     prepared[name] = (data, count)
+items = json.loads(Path("localization/pt-BR-items.json").read_text(encoding="utf-8"))
+for name in ("FurnitureData.json", "ProductData.json"):
+    data = json.loads((root / name).read_text(encoding="utf-8-sig"))
+    rows = (data["roomitemtypes"]["furnitype"] + data["wallitemtypes"]["furnitype"]
+            if name == "FurnitureData.json" else data["productdata"]["product"])
+    count = 0
+    for row in rows:
+        for field in ("name", "description"):
+            value = row.get(field)
+            if isinstance(value, str) and value in items:
+                translated = items[value]
+                if tokens(value) != tokens(translated):
+                    errors.append(f"{name}: invalid interpolation: {value!r}")
+                    continue
+                if translated != value:
+                    row[field] = translated
+                    count += 1
+    prepared[name] = (data, count)
+    print(f"{name}: {count} translated fields / {len(rows)} items")
 if errors:
     raise SystemExit("\n".join(sorted(errors)))
 for name, (data, count) in prepared.items():
@@ -39,4 +58,5 @@ for name, (data, count) in prepared.items():
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(path)
-    print(f"{name}: {count} translated keys / {len(data)}")
+    if name in originals:
+        print(f"{name}: {count} translated keys / {len(data)}")
