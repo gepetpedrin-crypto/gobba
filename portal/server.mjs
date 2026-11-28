@@ -59,6 +59,17 @@ const server=http.createServer(async(req,res)=>{
             return send(res,403,{error:'Origem não autorizada.'});
         }
         if(path==='/portal-api/logout'){const t=getToken(req);if(t)await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(t)]);return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});}
+        if(path==='/portal-api/ticket'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!admit())return send(res,429,{error:'Tente novamente em um minuto.'});
+            try {
+                await body(req);
+                const ticket=token();
+                await pool.execute('INSERT INTO gobba_ticket_leases(user_id,ticket_hash,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 60 SECOND)) ON DUPLICATE KEY UPDATE ticket_hash=VALUES(ticket_hash),expires_at=VALUES(expires_at)',[user.id,digest(ticket)]);
+                return send(res,200,{ticket});
+            } finally {active--;}
+        }
         if(!['/portal-api/login','/portal-api/register'].includes(path))return send(res,404,{error:'Não encontrado.'});
         if(!admit())return send(res,429,{error:'Muitas tentativas. Tente novamente em um minuto.'},{'Retry-After':'60'});
         try {
