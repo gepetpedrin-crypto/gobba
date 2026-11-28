@@ -67,6 +67,24 @@ html = index.read_text()
 html = html.replace("<title>Nitro</title>", "<title>Gobba Hotel</title>")
 html = html.replace('name="apple-mobile-web-app-title" content="Nitro"', 'name="apple-mobile-web-app-title" content="Gobba Hotel"')
 html = html.replace('name="application-name" content="Nitro"', 'name="application-name" content="Gobba Hotel"')
+# Load the client only after a fresh authenticated ticket has been issued.
+marker = '<!-- GOBBA_SSO_BOOTSTRAP -->'
+if marker not in html:
+    pattern = r'<script\s+type=["\']module["\']\s+src=["\']([^"\']+)["\']\s*>\s*</script>'
+    matches = list(re.finditer(pattern, html))
+    if len(matches) != 1:
+        raise SystemExit("Unexpected Nitro entry script; refusing SSO bootstrap patch.")
+    entry = matches[0].group(1)
+    bootstrap = pathlib.Path("client/sso-bootstrap.js").read_text().replace("__NITRO_ENTRY__", json.dumps(entry))
+    html = html[:matches[0].start()] + marker + '\n<script type="module">\n' + bootstrap + '\n</script>' + html[matches[0].end():]
+else:
+    # Regenerate from the original upstream entry to keep updates idempotent.
+    upstream = subprocess.check_output(["git", "-C", str(client), "show", "81702e1a58e0619fbb28332130ff79c9ba73304f:index.html"], text=True)
+    matches = list(re.finditer(r'<script\s+type=["\']module["\']\s+src=["\']([^"\']+)["\']\s*>\s*</script>', upstream))
+    if len(matches) != 1:
+        raise SystemExit("Unexpected Nitro entry script.")
+    bootstrap = pathlib.Path("client/sso-bootstrap.js").read_text().replace("__NITRO_ENTRY__", json.dumps(matches[0].group(1)))
+    html = re.sub(r'<!-- GOBBA_SSO_BOOTSTRAP -->\s*<script type="module">[\s\S]*?</script>', lambda _: marker + '\n<script type="module">\n' + bootstrap + '\n</script>', html, count=1)
 index.write_text(html)
 
 # Restore upstream landing view while preserving the Gobba browser title.
