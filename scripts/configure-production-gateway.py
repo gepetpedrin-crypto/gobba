@@ -22,7 +22,7 @@ static = """    # The Vite bundle namespace must not overlap the game assets.
         add_header X-Content-Type-Options nosniff;
     }
     # Only Vite's content-hashed JavaScript receives immutable caching.
-    location ~ ^/client-build/(assets/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8,}\\.js)$ {
+    location ~ "^/client-build/(assets/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8,}\\.js)$" {
         alias /srv/gobba-build/current/$1;
         add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options nosniff;
