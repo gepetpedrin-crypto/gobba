@@ -17,7 +17,7 @@ async function refreshOnline(){
     try{const {online}=await api('online');$('online-count').textContent=Number.isInteger(online)&&online>=0?'Online: '+online.toLocaleString('pt-BR'):'Online: —';}
     catch(e){$('online-count').textContent='Online: —';if(e.status===401)location.replace('account.html?sessionEnded=1');}
 }
-async function profile(){const {user}=await api('me');avatarAccount=user;showAvatar();$('player').textContent=user.username;$('balance').textContent=balance(user.credits);$('duckets').textContent=balance(user.pixels);$('diamonds').textContent=balance(user.points);$('access').hidden=true;$('profile').hidden=false;document.title='Minha página — Gobba Hotel';showNotice(notice);clearInterval(onlineTimer);void refreshOnline();onlineTimer=setInterval(refreshOnline,30000);}
+async function profile(){const {user}=await api('me');avatarAccount=user;showAvatar();$('player').textContent=user.username;$('balance').textContent=balance(user.credits);$('duckets').textContent=balance(user.pixels);$('diamonds').textContent=balance(user.points);$('access').hidden=true;$('profile').hidden=false;document.title='Minha página — Gobba Hotel';showNotice(notice);clearInterval(onlineTimer);void refreshOnline();void loadNews();onlineTimer=setInterval(refreshOnline,30000);}
 $('switch-mode').onclick=()=>{registering=!registering;mode();};
 $('auth-form').onsubmit=async e=>{e.preventDefault();$('submit').disabled=true;showNotice('');try{await api(registering?'register':'login',{username:$('username').value,password:$('password').value});$('password').value='';notice='';history.replaceState(null,'',location.pathname);await profile();}catch(e){showNotice(e.message);}finally{$('submit').disabled=false;}};
 $('logout').onclick=async()=>{$('logout').disabled=true;try{await api('logout',{});location.replace('account.html');}catch(e){showNotice(e.message);$('logout').disabled=false;}};
@@ -62,3 +62,14 @@ async function openSocial(section){
  }catch(e){if(request!==socialRequest)return;$('social-status').textContent='Não foi possível carregar. Tente novamente.';if(e.status===401)location.replace('account.html?sessionEnded=1');}
 }
 document.querySelectorAll('[data-social]').forEach(button=>button.onclick=()=>openSocial(button.dataset.social));
+
+const newsImages={opening:'assets/news-opening.png',rooms:'assets/news-rooms.png',fashion:'assets/news-fashion.png'};
+$('news-close').onclick=()=>$('news-dialog').close();
+async function loadNews(){
+ try{const {news}=await api('news');if(!news.length)return;
+ const grid=$('player-news');grid.replaceChildren();for(const n of news.slice(0,3)){
+ const article=document.createElement('article'),thumb=document.createElement('div'),img=document.createElement('img'),body=document.createElement('div'),title=document.createElement('h3'),summary=document.createElement('p'),button=document.createElement('button');
+ article.className='news';thumb.className='thumbnail';body.className='news-body';img.src=Object.hasOwn(newsImages,n.image_key)?newsImages[n.image_key]:newsImages.opening;img.alt='';img.loading='lazy';title.textContent=n.title;summary.textContent=n.summary;button.type='button';button.textContent='Ler mais';button.onclick=()=>{$('news-title').textContent=n.title;$('news-image').src=img.src;$('news-article').textContent=n.article;$('news-dialog').showModal();};thumb.append(img);body.append(title,summary,button);article.append(thumb,body);grid.append(article);
+ }
+ }catch{ /* Preserve the introductory cards if editorial content is unavailable. */ }
+}
