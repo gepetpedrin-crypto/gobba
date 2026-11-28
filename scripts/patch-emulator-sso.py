@@ -40,19 +40,33 @@ method = """    // Gobba: consume the hashed, expiring portal ticket before load
         synchronized (this) {
             snapshot = new java.util.HashMap<>(gobbaSessionOwners);
         }
-        for (java.util.Map.Entry<Integer, String> entry : snapshot.entrySet()) {
-            int id = entry.getKey();
-            String owner = entry.getValue();
-            boolean valid;
-            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                 PreparedStatement statement = connection.prepareStatement(
-                    "SELECT 1 FROM gobba_sessions WHERE user_id = ? AND token_hash = UNHEX(?) AND expires_at > UTC_TIMESTAMP()")) {
-                statement.setInt(1, id);
-                statement.setString(2, owner);
-                try (ResultSet result = statement.executeQuery()) {
-                    valid = result.next();
+        // Validate only the tracked session hashes, in bounded batches.
+        java.util.List<java.util.Map.Entry<Integer, String>> entries = new java.util.ArrayList<>(snapshot.entrySet());
+        java.util.Map<Integer, String> validOwners = new java.util.HashMap<>();
+        if (!entries.isEmpty()) {
+            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
+                for (int offset = 0; offset < entries.size(); offset += 500) {
+                    int end = Math.min(offset + 500, entries.size());
+                    String placeholders = String.join(",", java.util.Collections.nCopies(end - offset, "UNHEX(?)"));
+                    try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT user_id, HEX(token_hash) AS session_owner FROM gobba_sessions WHERE expires_at > UTC_TIMESTAMP() AND token_hash IN (" + placeholders + ")")) {
+                        for (int i = offset; i < end; i++) statement.setString(i - offset + 1, entries.get(i).getValue());
+                        try (ResultSet result = statement.executeQuery()) {
+                            while (result.next()) {
+                                int id = result.getInt("user_id");
+                                String owner = result.getString("session_owner");
+                                if (owner.equals(snapshot.get(id))) validOwners.put(id, owner);
+                            }
+                        }
+                    }
                 }
             }
+        }
+        // Do not disconnect anyone if a batch query fails: the exception skips this phase.
+        for (java.util.Map.Entry<Integer, String> entry : entries) {
+            int id = entry.getKey();
+            String owner = entry.getValue();
+            boolean valid = owner.equals(validOwners.get(id));
             synchronized (this) {
                 if (!owner.equals(gobbaSessionOwners.get(id))) continue;
                 Habbo current = this.cloneCheck(id);
@@ -158,7 +172,10 @@ previous = original[:start] + previous_method + original[end:]
 prior_script = subprocess.check_output(["git", "show", "abfdc7f6f7da2746bdd726defd0dd9858b74c1a5:scripts/patch-emulator-sso.py"], text=True)
 prior_method = next(ast.literal_eval(node.value) for node in ast.parse(prior_script).body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "method" for t in node.targets))
 prior = original[:start] + prior_method + original[end:]
-if path.read_text() not in (original, previous, prior, patched):
+monitor_script = subprocess.check_output(["git", "show", "aef79c0caea3fc1a8632bace267c10fe474cbc27:scripts/patch-emulator-sso.py"], text=True)
+monitor_method = next(ast.literal_eval(node.value) for node in ast.parse(monitor_script).body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "method" for t in node.targets))
+monitor_previous = original[:start] + monitor_method + original[end:]
+if path.read_text() not in (original, previous, prior, monitor_previous, patched):
     raise SystemExit("Local HabboManager changes detected; refusing overwrite.")
 path.write_text(patched)
 print("Gobba SSO consumer patched.")
