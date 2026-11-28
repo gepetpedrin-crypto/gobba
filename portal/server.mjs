@@ -3,6 +3,7 @@ import { pool } from './db.mjs';
 import { validName, validPassword, hashPassword, verifyPassword, token, digest } from './auth.mjs';
 const origin = process.env.PORTAL_ORIGIN;
 if (!origin || !/^https:\/\//.test(origin)) throw new Error('HTTPS PORTAL_ORIGIN required');
+import { allowsOrigin } from './origin.mjs';
 const dummy = await hashPassword(token());
 const cookieName = '__Host-gobba';
 const cookie = (value, age) => cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
@@ -44,7 +45,7 @@ const server=http.createServer(async(req,res)=>{
         if(req.method==='GET' && path==='/portal-api/health'){await pool.query('SELECT 1 FROM gobba_accounts LIMIT 1');return send(res,200,{ok:true});}
         if(req.method==='GET' && path==='/portal-api/me'){const user=await session(req);return send(res,user?200:401,user?{user}:{error:'Entre na sua conta.'});}
         if(req.method!=='POST') return send(res,404,{error:'Não encontrado.'});
-        if(req.headers.origin!==origin) {
+        if(!allowsOrigin(req.headers, origin, process.env.PORTAL_CODESPACES === '1')) {
             const safeOrigin = value => {
                 if(typeof value !== 'string') return '(ausente)';
                 try { const u = new URL(value); return u.origin; } catch { return value === 'null' ? 'null' : '(inválida)'; }
