@@ -16,7 +16,6 @@ export const HotelView: FC<{}> = () =>
     useEffect(() =>
     {
         if(!userFigure) return;
-        (window as Window & { gobbaHotelReady?: boolean }).gobbaHotelReady = true;
         const url = new URL(window.location.href);
         url.searchParams.delete('sso');
         window.history.replaceState(null, '', url);
