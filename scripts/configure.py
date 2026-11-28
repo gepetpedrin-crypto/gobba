@@ -71,11 +71,17 @@ sso_line = '"sso.ticket": (new URLSearchParams(window.location.search).get(\'sso
 if html.count(sso_line) != 1:
     raise SystemExit("Unexpected Nitro SSO configuration; refusing patch.")
 html = html.replace(sso_line, '"sso.ticket": null,')
+html = html.replace('<html lang="en">', '<html lang="pt-BR">')
+boot = pathlib.Path("client/BootSplash.html").read_text()
+if html.count('<div id="root"') != 1:
+    raise SystemExit("Unexpected Nitro root markup.")
+html = html.replace('<div id="root"', boot + '\n    <div id="root"', 1)
 index.write_text(html)
 entry = client / "src/index.tsx"
 upstream_entry = subprocess.check_output(["git", "-C", str(client), "show", "81702e1a58e0619fbb28332130ff79c9ba73304f:src/index.tsx"], text=True)
 new_entry = pathlib.Path("client/AuthenticatedEntry.tsx").read_text()
-if entry.read_text() not in (upstream_entry, new_entry):
+previous_entry = "import { createRoot } from 'react-dom/client';\nimport { App } from './App';\nimport './index.scss';\n\ndeclare const NitroConfig: Record<string, unknown>;\n\nasync function startGobba()\n{\n    const url = new URL(window.location.href);\n    url.searchParams.delete('sso');\n    window.history.replaceState(null, '', url);\n    try\n    {\n        const response = await fetch('/portal-api/ticket', {\n            method: 'POST',\n            credentials: 'same-origin',\n            cache: 'no-store',\n            headers: { 'Content-Type': 'application/json' },\n            body: '{}',\n            referrerPolicy: 'strict-origin'\n        });\n        if(response.status === 401)\n        {\n            window.location.replace('/cms/account.html');\n            return;\n        }\n        if(!response.ok) throw new Error('Hotel unavailable');\n        const { ticket } = await response.json();\n        if(typeof ticket !== 'string' || !/^[a-f0-9]{64}$/.test(ticket)) throw new Error('Invalid ticket');\n        NitroConfig['sso.ticket'] = ticket;\n        createRoot(document.getElementById('root')).render(<App />);\n    }\n    catch\n    {\n        window.location.replace('/cms/account.html?hotelError=1');\n    }\n}\n\nvoid startGobba();\n"
+if entry.read_text() not in (upstream_entry, previous_entry, new_entry):
     raise SystemExit("Local Nitro entry changes detected; refusing overwrite.")
 entry.write_text(new_entry)
 subprocess.run(["python3", "scripts/patch-client-errors.py"], check=True)
