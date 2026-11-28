@@ -11,3 +11,6 @@ $('play').onclick=()=>location.assign('/');
 mode();profile().catch(()=>{});
 
 if(new URLSearchParams(location.search).has('hotelError')) $('message').textContent='Não foi possível entrar no hotel. Se sua conta já estiver conectada em outro navegador, encerre aquela conexão antes de tentar novamente.';
+
+if(new URLSearchParams(location.search).has('sessionEnded')) $('message').textContent='Sua sessão foi encerrada ou expirou. Entre novamente para continuar.';
+else if(new URLSearchParams(location.search).has('connectionEnded')) $('message').textContent='A conexão com o hotel foi encerrada. Entre no hotel novamente para continuar.';
