@@ -1,0 +1,3 @@
+# Economia inicial do Gobba
+
+Novas contas do portal recebem zero créditos, pixels e points nos campos legados. Não conceder moedas adicionais até validar as regras efetivas do emulador e do catálogo. A proposta é 2500 duckets vinculados à conta, zero créditos e diamantes, roupas básicas e itens iniciais não transferíveis. Duckets só devem ser concedidos após confirmar que compras, presentes, trocas, marketplace, reciclagem, conversão e recompensas não permitem transferir o valor para outras contas. Verificar também bônus automáticos do emulador e outros caminhos de criação de usuários. Não alterar saldos de contas existentes automaticamente. O catálogo e as permissões atuais são de protótipo privado; a política ainda não está integralmente implementada.
