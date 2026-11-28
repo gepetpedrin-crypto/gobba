@@ -15,6 +15,61 @@ method = """    // Gobba: consume the hashed, expiring portal ticket before load
     private final java.util.Map<Integer, String> gobbaSessionOwners = new java.util.HashMap<>();
     private final java.util.Map<Integer, Long> gobbaPending = new java.util.HashMap<>();
 
+    private final java.util.concurrent.ScheduledExecutorService gobbaSessionMonitor =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, "gobba-session-monitor");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private boolean gobbaMonitorStarted = false;
+
+    private synchronized void gobbaStartMonitor() {
+        if (gobbaMonitorStarted) return;
+        gobbaMonitorStarted = true;
+        gobbaSessionMonitor.scheduleWithFixedDelay(() -> {
+            try {
+                gobbaCheckSessions();
+            } catch (Exception e) {
+                LOGGER.error("Gobba session monitor failed", e);
+            }
+        }, 3, 3, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private void gobbaCheckSessions() throws SQLException {
+        java.util.Map<Integer, String> snapshot;
+        synchronized (this) {
+            snapshot = new java.util.HashMap<>(gobbaSessionOwners);
+        }
+        for (java.util.Map.Entry<Integer, String> entry : snapshot.entrySet()) {
+            int id = entry.getKey();
+            String owner = entry.getValue();
+            boolean valid;
+            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
+                 PreparedStatement statement = connection.prepareStatement(
+                    "SELECT 1 FROM gobba_sessions WHERE user_id = ? AND token_hash = UNHEX(?) AND expires_at > UTC_TIMESTAMP()")) {
+                statement.setInt(1, id);
+                statement.setString(2, owner);
+                try (ResultSet result = statement.executeQuery()) {
+                    valid = result.next();
+                }
+            }
+            synchronized (this) {
+                if (!owner.equals(gobbaSessionOwners.get(id))) continue;
+                Habbo current = this.cloneCheck(id);
+                if (current == null) {
+                    if (gobbaPending.getOrDefault(id, 0L) <= System.currentTimeMillis()) {
+                        gobbaSessionOwners.remove(id);
+                        gobbaPending.remove(id);
+                    }
+                } else if (!valid) {
+                    Emulator.getGameServer().getGameClientManager().disposeClient(current.getClient());
+                    gobbaSessionOwners.remove(id);
+                    gobbaPending.remove(id);
+                }
+            }
+        }
+    }
+
     public synchronized Habbo loadHabbo(String sso) {
         if (sso == null || !sso.matches("[a-f0-9]{64}")) return null;
         int userId = 0;
@@ -84,6 +139,7 @@ method = """    // Gobba: consume the hashed, expiring portal ticket before load
                 }
                 gobbaSessionOwners.put(userId, sessionOwner);
                 gobbaPending.put(userId, System.currentTimeMillis() + 15000L);
+                gobbaStartMonitor();
                 return habbo;
             }
         } catch (Exception e) {
@@ -99,7 +155,10 @@ import ast
 previous_script = subprocess.check_output(["git", "show", "82dc00e9623c29f05b4b781ec321c16820bc461e:scripts/patch-emulator-sso.py"], text=True)
 previous_method = next(ast.literal_eval(node.value) for node in ast.parse(previous_script).body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "method" for t in node.targets))
 previous = original[:start] + previous_method + original[end:]
-if path.read_text() not in (original, previous, patched):
+prior_script = subprocess.check_output(["git", "show", "abfdc7f6f7da2746bdd726defd0dd9858b74c1a5:scripts/patch-emulator-sso.py"], text=True)
+prior_method = next(ast.literal_eval(node.value) for node in ast.parse(prior_script).body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "method" for t in node.targets))
+prior = original[:start] + prior_method + original[end:]
+if path.read_text() not in (original, previous, prior, patched):
     raise SystemExit("Local HabboManager changes detected; refusing overwrite.")
 path.write_text(patched)
 print("Gobba SSO consumer patched.")
