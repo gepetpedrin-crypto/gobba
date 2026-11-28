@@ -12,17 +12,21 @@ end = original.index("    public HabboInfo getHabboInfo(int id)", start)
 if "SELECT id FROM users WHERE auth_ticket = ? LIMIT 1" not in original[start:end]:
     raise SystemExit("Unexpected upstream SSO implementation; refusing patch.")
 method = """    // Gobba: consume the hashed, expiring portal ticket before loading any player.
-    public Habbo loadHabbo(String sso) {
+    private final java.util.Map<Integer, String> gobbaSessionOwners = new java.util.HashMap<>();
+    private final java.util.Map<Integer, Long> gobbaPending = new java.util.HashMap<>();
+
+    public synchronized Habbo loadHabbo(String sso) {
         if (sso == null || !sso.matches("[a-f0-9]{64}")) return null;
         int userId = 0;
+        String sessionOwner = null;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             connection.setAutoCommit(false);
             try {
                 try (PreparedStatement statement = connection.prepareStatement(
-                        "SELECT user_id FROM gobba_ticket_leases WHERE ticket_hash = UNHEX(SHA2(?,256)) AND expires_at > UTC_TIMESTAMP() FOR UPDATE")) {
+                        "SELECT t.user_id, HEX(t.session_hash) AS session_owner FROM gobba_ticket_leases t JOIN gobba_sessions s ON s.token_hash = t.session_hash AND s.user_id = t.user_id WHERE t.ticket_hash = UNHEX(SHA2(?,256)) AND t.expires_at > UTC_TIMESTAMP() AND s.expires_at > UTC_TIMESTAMP() FOR UPDATE")) {
                     statement.setString(1, sso);
                     try (ResultSet rows = statement.executeQuery()) {
-                        if (rows.next()) userId = rows.getInt("user_id");
+                        if (rows.next()) { userId = rows.getInt("user_id"); sessionOwner = rows.getString("session_owner"); }
                     }
                 }
                 if (userId == 0) {
@@ -53,8 +57,20 @@ method = """    // Gobba: consume the hashed, expiring portal ticket before load
         ModToolBan ban = Emulator.getGameEnvironment().getModToolManager().checkForBan(userId);
         if (ban != null) return null;
         Habbo existing = this.cloneCheck(userId);
+        String owner = gobbaSessionOwners.get(userId);
+        boolean pending = gobbaPending.getOrDefault(userId, 0L) > System.currentTimeMillis();
+        if ((existing != null || pending) && !sessionOwner.equals(owner)) {
+            if (existing != null) existing.alert("Outra sessão tentou acessar sua conta. Sua conexão foi preservada.");
+            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
+                 PreparedStatement event = connection.prepareStatement("INSERT INTO gobba_access_events(user_id,event_type) VALUES(?, 'concurrent_login_blocked')")) {
+                event.setInt(1, userId);
+                event.executeUpdate();
+            } catch (SQLException e) {
+                LOGGER.error("Gobba access event failed", e);
+            }
+            return null;
+        }
         if (existing != null) {
-            existing.alert(Emulator.getTexts().getValue("loggedin.elsewhere"));
             Emulator.getGameServer().getGameClientManager().disposeClient(existing.getClient());
         }
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
@@ -66,6 +82,8 @@ method = """    // Gobba: consume the hashed, expiring portal ticket before load
                 if (habbo.getHabboInfo().firstVisit) {
                     Emulator.getPluginManager().fireEvent(new UserRegisteredEvent(habbo));
                 }
+                gobbaSessionOwners.put(userId, sessionOwner);
+                gobbaPending.put(userId, System.currentTimeMillis() + 15000L);
                 return habbo;
             }
         } catch (Exception e) {
@@ -76,7 +94,12 @@ method = """    // Gobba: consume the hashed, expiring portal ticket before load
 
 """
 patched = original[:start] + method + original[end:]
-if path.read_text() not in (original, patched):
+# Accept only the exact previous managed patch, never arbitrary local changes.
+import ast
+previous_script = subprocess.check_output(["git", "show", "82dc00e9623c29f05b4b781ec321c16820bc461e:scripts/patch-emulator-sso.py"], text=True)
+previous_method = next(ast.literal_eval(node.value) for node in ast.parse(previous_script).body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "method" for t in node.targets))
+previous = original[:start] + previous_method + original[end:]
+if path.read_text() not in (original, previous, patched):
     raise SystemExit("Local HabboManager changes detected; refusing overwrite.")
 path.write_text(patched)
 print("Gobba SSO consumer patched.")
