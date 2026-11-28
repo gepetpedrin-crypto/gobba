@@ -38,13 +38,14 @@ portal = """  gobba-portal:
       DB_PASSWORD: arcturus_pw
       DB_NAME: arcturus
       PORTAL_ORIGIN: "ORIGIN_PLACEHOLDER"
+      PORTAL_CODESPACES: "CODESPACES_PLACEHOLDER"
     networks:
       nitro:
     depends_on:
       - mysql
 
 """
-original = original.replace("\nnetworks:\n", "\n" + portal.replace("ORIGIN_PLACEHOLDER", http) + "networks:\n", 1)
+original = original.replace("\nnetworks:\n", "\n" + portal.replace("ORIGIN_PLACEHOLDER", http).replace("CODESPACES_PLACEHOLDER", "1" if name and domain == "app.github.dev" else "0") + "networks:\n", 1)
 compose.write_text(original)
 path = root / "nitro/configuration/nitro-react/public/renderer-config.json"
 config = json.loads(subprocess.check_output(["git", "-C", str(root), "show", "HEAD:nitro/configuration/nitro-react/public/renderer-config.json"], text=True))
