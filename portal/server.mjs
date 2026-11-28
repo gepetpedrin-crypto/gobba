@@ -32,7 +32,7 @@ async function session(req) {
         return null;
     }
     if(count>1) console.info('PORTAL_COOKIE_DEDUPLICATED', JSON.stringify({path:req.url,cookieCount:count}));
-    const [rows]=await pool.execute('SELECT u.id,u.username,u.credits FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [digest(t)]);
+    const [rows]=await pool.execute('SELECT u.id,u.username,u.credits,u.pixels,u.points FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [digest(t)]);
     if(!rows[0]) console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:'session_missing_or_expired',cookieCount:count}));
     return rows[0] || null;
 }
