@@ -7,11 +7,8 @@ import { allowsOrigin } from './origin.mjs';
 const dummy = await hashPassword(token());
 const cookieName = '__Host-gobba';
 const cookie = (value, age) => cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
-const getToken = req => {
-    const matches = (req.headers.cookie || '').split(';').map(s=>s.trim()).filter(s=>s.startsWith(cookieName+'='));
-    const value = matches.length===1 ? matches[0].slice(cookieName.length+1) : '';
-    return /^[a-f0-9]{64}$/.test(value) ? value : null;
-};
+import { parseSessionCookie } from './session-cookie.mjs';
+const getToken = req => parseSessionCookie(req.headers.cookie,cookieName).token;
 function send(res, status, data, headers={}) {
     res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});
     res.end(JSON.stringify(data));
@@ -29,12 +26,12 @@ function admit() {
     attempts++;active++;return true;
 }
 async function session(req) {
-    const t=getToken(req);
-    const count=(req.headers.cookie || '').split(';').map(v=>v.trim()).filter(v=>v.startsWith(cookieName+'=')).length;
+    const {token:t,count,distinct}=parseSessionCookie(req.headers.cookie,cookieName);
     if(!t) {
-        console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:count===0?'cookie_missing':count>1?'cookie_duplicate':'cookie_invalid',cookieCount:count}));
+        console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:count===0?'cookie_missing':count>1?'cookie_duplicate':'cookie_invalid',cookieCount:count,distinctCount:distinct}));
         return null;
     }
+    if(count>1) console.info('PORTAL_COOKIE_DEDUPLICATED', JSON.stringify({path:req.url,cookieCount:count}));
     const [rows]=await pool.execute('SELECT u.id,u.username,u.credits FROM gobba_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()', [digest(t)]);
     if(!rows[0]) console.warn('PORTAL_SESSION', JSON.stringify({path:req.url,reason:'session_missing_or_expired',cookieCount:count}));
     return rows[0] || null;
