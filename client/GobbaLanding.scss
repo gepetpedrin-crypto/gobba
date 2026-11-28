@@ -1,0 +1,14 @@
+.nitro-hotel-view.gobba-landing {
+    background: #174a76;
+    color: #fff;
+    overflow: hidden;
+    .gobba-landing-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
+    .gobba-landing-card { position: relative; margin: clamp(20px, 7vh, 70px) auto 0; width: min(340px, calc(100% - 32px)); padding: 16px 22px 20px; background: rgba(15, 44, 77, .96); border: 2px solid #93c1e4; border-bottom: 5px solid #0a2441; border-radius: 12px; text-align: center; font: 15px/1.5 system-ui, sans-serif; max-height: calc(100% - 24px); overflow: auto; }
+    .gobba-landing-logo { display: block; width: 100%; height: 100px; object-fit: contain; }
+    h1 { font-size: 24px; margin: 8px 0; color: #ffda67; font-weight: 800; }
+    p { margin: 8px 0; }
+    .gobba-landing-tip { font-size: 13px; color: #d4e8fa; }
+    a { display: inline-block; padding: 8px 14px; border: 1px solid #9ac8e7; border-radius: 5px; color: #fff; font-weight: 700; background: #205e92; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #ffda67; outline-offset: 3px; }
+}
+@media(max-height: 430px) { .nitro-hotel-view.gobba-landing .gobba-landing-card { margin-top: 8px; } .nitro-hotel-view.gobba-landing .gobba-landing-logo { height: 50px; } }
