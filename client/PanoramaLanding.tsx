@@ -51,6 +51,11 @@ export const HotelView: FC<{}> = () =>
                 <LayoutAvatarImageView key={userFigure || 'empty'} classNames={ [ "panorama-player" ] } figure={userFigure} direction={2} />
             </div>
             <img className="panorama-brand" src="/cms/assets/logo.png" alt="Gobba Hotel" />
+            <a className="panorama-back" href="/cms/account.html" title="Voltar ao CMS" aria-label="Voltar à minha página">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M19 12H5m7-7-7 7 7 7" />
+                </svg>
+            </a>
             <section className="panorama-news">
                 <h2>Novidades do Gobba</h2>
                 <p>Explore o hotel e crie seu próprio espaço.</p>
