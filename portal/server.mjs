@@ -40,10 +40,17 @@ async function audit(id,event) {
     try { await pool.execute('INSERT INTO gobba_access_events(user_id,event_type) VALUES(?,?)',[id,event]); }
     catch(e) { console.error('Portal audit failed:',e.code||e.name); }
 }
-async function issue(req,res,id) {
+async function issue(req,res,id,expectedHash) {
     const t=token(), old=getToken(req);
-    if(old) await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(old)]);
-    await pool.execute('INSERT INTO gobba_sessions(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 12 HOUR))',[digest(t),id]);
+    const conn=await pool.getConnection();
+    try{
+        await conn.beginTransaction();
+        const [rows]=await conn.execute('SELECT password_hash FROM gobba_accounts WHERE user_id=? FOR UPDATE',[id]);
+        if(!rows[0]||rows[0].password_hash!==expectedHash){await conn.rollback();return send(res,401,{error:'Nome ou senha incorretos.'});}
+        if(old) await conn.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(old)]);
+        await conn.execute('INSERT INTO gobba_sessions(token_hash,user_id,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 12 HOUR))',[digest(t),id]);
+        await conn.commit();
+    }catch(e){await conn.rollback();throw e;}finally{conn.release();}
     await audit(id, 'login_success');
     console.info('PORTAL_SESSION_ISSUED', JSON.stringify({userId:id,previousCookiePresent:!!old}));
     return send(res,200,{ok:true},{'Set-Cookie':cookie(t,43200)});
@@ -63,12 +70,6 @@ const server=http.createServer(async(req,res)=>{
             const [currencies]=await pool.execute('SELECT type,amount FROM users_currency WHERE user_id=? AND type IN (?,?)',[user.id,0,validPrimary?primary:0]);
             const amounts=new Map(currencies.map(row=>[Number(row.type),Number(row.amount)]));
             return send(res,200,{user:{...user,pixels:amounts.get(0) ?? 0,points:validPrimary?(amounts.get(primary) ?? 0):null}});
-        }
-        if(req.method==='GET' && path==='/portal-api/security-history'){
-            const user=await session(req);
-            if(!user)return send(res,401,{error:'Entre na sua conta.'});
-            const [events]=await pool.execute("SELECT event_type, UNIX_TIMESTAMP(created_at) AS occurred_at FROM gobba_access_events WHERE user_id=? ORDER BY id DESC LIMIT 30",[user.id]);
-            return send(res,200,{events});
         }
         if(req.method==='GET' && path==='/portal-api/online'){
             const user=await session(req);
@@ -91,6 +92,35 @@ const server=http.createServer(async(req,res)=>{
             return send(res,403,{error:'Origem não autorizada.'});
         }
         if(path==='/portal-api/logout'){const t=getToken(req);if(t){const user=await session(req);await pool.execute('DELETE FROM gobba_sessions WHERE token_hash=?',[digest(t)]);if(user)await audit(user.id,'logout');}return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});}
+        if(path==='/portal-api/change-password'){
+            const user=await session(req);
+            if(!user)return send(res,401,{error:'Entre na sua conta.'});
+            if(!admit())return send(res,429,{error:'Aguarde um minuto antes de tentar novamente.'});
+            try {
+                const {currentPassword,newPassword}=await body(req);
+                if(!validPassword(currentPassword)||!validPassword(newPassword)||currentPassword===newPassword)
+                    return send(res,400,{error:'Informe a senha atual e uma nova senha diferente, com pelo menos 12 caracteres.'});
+                const [rows]=await pool.execute('SELECT password_hash FROM gobba_accounts WHERE user_id=?',[user.id]);
+                const oldHash=rows[0]?.password_hash;
+                if(!oldHash||!await verifyPassword(currentPassword,oldHash))
+                    return send(res,400,{error:'Senha atual incorreta.'});
+                const newHash=await hashPassword(newPassword);
+                const conn=await pool.getConnection();
+                try {
+                    await conn.beginTransaction();
+                    const [locked]=await conn.execute('SELECT password_hash FROM gobba_accounts WHERE user_id=? FOR UPDATE',[user.id]);
+                    if(locked[0]?.password_hash!==oldHash){await conn.rollback();return send(res,409,{error:'A senha foi alterada. Entre novamente.'});}
+                    const [sessions]=await conn.execute('SELECT user_id FROM gobba_sessions WHERE token_hash=? AND user_id=? AND expires_at>UTC_TIMESTAMP() FOR UPDATE',[digest(getToken(req)),user.id]);
+                    if(!sessions.length){await conn.rollback();return send(res,401,{error:'Entre na sua conta.'});}
+                    await conn.execute('UPDATE gobba_accounts SET password_hash=? WHERE user_id=?',[newHash,user.id]);
+                    await conn.execute('DELETE FROM gobba_ticket_leases WHERE user_id=?',[user.id]);
+                    await conn.execute('DELETE FROM gobba_sessions WHERE user_id=?',[user.id]);
+                    await conn.execute("INSERT INTO gobba_access_events(user_id,event_type) VALUES(?, 'password_changed')",[user.id]);
+                    await conn.commit();
+                } catch(e){await conn.rollback();throw e;} finally{conn.release();}
+                return send(res,200,{ok:true},{'Set-Cookie':cookie('',0)});
+            } finally{active--;}
+        }
         if(path==='/portal-api/ticket'){
             const user=await session(req);
             if(!user)return send(res,401,{error:'Entre na sua conta.'});
@@ -111,7 +141,7 @@ const server=http.createServer(async(req,res)=>{
                 const [rows]=await pool.execute('SELECT u.id,a.password_hash FROM users u JOIN gobba_accounts a ON a.user_id=u.id WHERE u.username=?',[username]);
                 const row=rows[0];const ok=await verifyPassword(password,row?.password_hash||dummy);
                 if(!row||!ok)return send(res,401,{error:'Nome ou senha incorretos.'});
-                return await issue(req,res,row.id);
+                return await issue(req,res,row.id,row.password_hash);
             }
             const hash=await hashPassword(password);
             const conn=await pool.getConnection();let id;
@@ -122,7 +152,7 @@ const server=http.createServer(async(req,res)=>{
                 await conn.execute('INSERT INTO gobba_accounts(user_id,password_hash) VALUES(?,?)',[id,hash]);
                 await conn.commit();
             } catch(e){await conn.rollback();if(e.code==='ER_DUP_ENTRY')return send(res,409,{error:'Nome indisponível.'});throw e;}finally{conn.release();}
-            return await issue(req,res,id);
+            return await issue(req,res,id,hash);
         } finally {active--;}
     }catch(e){if(!e.status)console.error('Portal request failed:',e.code||e.name);if(!res.headersSent)send(res,e.status||500,{error:'Não foi possível concluir a operação.'});}
 });
