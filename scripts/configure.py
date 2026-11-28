@@ -16,6 +16,7 @@ gateway = """  gobba-gateway:
       - "127.0.0.1:8000:80"
     volumes:
       - ./gobba-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../cms:/usr/share/nginx/html/cms:ro
     networks:
       nitro:
 
