@@ -1,0 +1,16 @@
+{
+  "name": "Gobba",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "Gobba privado",
+      "onAutoForward": "notify"
+    }
+  }
+}
